@@ -195,53 +195,67 @@ function attachWebSocketServer(httpServer, { pathPrefix = '/ws', verifyOrigin, o
   const clients = new Set();
 
   httpServer.on('upgrade', (req, socket, head) => {
-    const reqUrl = (req.url || '').split('?')[0];
-    if (pathPrefix && reqUrl !== pathPrefix && !reqUrl.startsWith(pathPrefix + '/')) {
-      socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
-      socket.destroy();
-      return;
+    try {
+      socket.on('error', (err) => console.error('[WS socket error]', err && err.message));
+      const reqUrl = (req.url || '').split('?')[0];
+      if (pathPrefix && reqUrl !== pathPrefix && !reqUrl.startsWith(pathPrefix + '/')) {
+        console.warn('[WS reject 404]', reqUrl);
+        socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+
+      const origin = req.headers.origin;
+      if (verifyOrigin && origin && !verifyOrigin(origin, req)) {
+        console.warn('[WS reject 403 origin]', origin, 'host:', req.headers.host);
+        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+
+      const key = (req.headers['sec-websocket-key'] || '').trim();
+      const upgrade = (req.headers.upgrade || '').toLowerCase();
+      if (!key || !upgrade.includes('websocket')) {
+        console.warn('[WS reject 400]', upgrade, 'key:', !!key);
+        socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+
+      const accept = crypto
+        .createHash('sha1')
+        .update(key + WS_MAGIC)
+        .digest('base64');
+
+      const headers = [
+        'HTTP/1.1 101 Switching Protocols',
+        'Upgrade: websocket',
+        'Connection: Upgrade',
+        `Sec-WebSocket-Accept: ${accept}`,
+        '',
+        '',
+      ];
+      socket.setNoDelay(true);
+      socket.write(headers.join('\r\n'));
+      socket.resume();
+
+      const client = new WSClient(socket, req);
+      console.log('[WS open]', client.id, 'origin:', origin || 'none', 'url:', reqUrl);
+      clients.add(client);
+      client.on('close', () => {
+        clients.delete(client);
+        console.log('[WS close]', client.id);
+      });
+
+      if (head && head.length) {
+        client._onData(head);
+      }
+
+      onConnection(client, req);
+    } catch (err) {
+      console.error('[WS upgrade exception]', err);
+      try { socket.destroy(); } catch (_e) {}
     }
-
-    const origin = req.headers.origin;
-    if (verifyOrigin && origin && !verifyOrigin(origin, req)) {
-      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
-      socket.destroy();
-      return;
-    }
-
-    const key = req.headers['sec-websocket-key'];
-    const upgrade = (req.headers.upgrade || '').toLowerCase();
-    if (!key || upgrade !== 'websocket') {
-      socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
-      socket.destroy();
-      return;
-    }
-
-    const accept = crypto
-      .createHash('sha1')
-      .update(key + WS_MAGIC)
-      .digest('base64');
-
-    const headers = [
-      'HTTP/1.1 101 Switching Protocols',
-      'Upgrade: websocket',
-      'Connection: Upgrade',
-      `Sec-WebSocket-Accept: ${accept}`,
-      '',
-      '',
-    ];
-    socket.setNoDelay(true);
-    socket.write(headers.join('\r\n'));
-
-    const client = new WSClient(socket, req);
-    clients.add(client);
-    client.on('close', () => clients.delete(client));
-
-    if (head && head.length) {
-      client._onData(head);
-    }
-
-    onConnection(client, req);
   });
 
   const heartbeat = setInterval(() => {
