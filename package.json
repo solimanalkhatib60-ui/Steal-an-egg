@@ -1,0 +1,26 @@
+{
+  "name": "hatch-and-snatch",
+  "version": "1.0.0",
+  "description": "3D Multiplayer Egg Collecting, Hatching, and Stealing Game for Render and CrazyGames",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build:crazygames": "node build-crazygames.js",
+    "test:multiplayer": "node test-multiplayer.js",
+    "test:syntax": "node check-syntax.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "3d",
+    "multiplayer",
+    "threejs",
+    "websocket",
+    "crazygames",
+    "render",
+    "steal-an-egg"
+  ],
+  "license": "MIT"
+}
