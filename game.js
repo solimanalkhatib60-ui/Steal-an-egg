@@ -435,7 +435,7 @@ class GameServer {
       return;
     }
 
-    if (dist2D(player.x, player.z, grabX, grabZ) > 7.5) {
+    if (dist2D(player.x, player.z, grabX, grabZ) > 28.0) {
       player.ws.send({ type: 'error', message: 'Get closer to the egg nest!' });
       return;
     }
@@ -1525,7 +1525,7 @@ class GameServer {
 
     const slotOffset = Catalog.WORLD.slotOffsets[egg.slotIndex] || { x: 0, z: 0 };
     const eggWorld = Catalog.localToWorld(targetOwner.baseIndex, slotOffset.x, slotOffset.z);
-    if (dist2D(player.x, player.z, eggWorld.x, eggWorld.z) > Catalog.WORLD.stealRange + 1.5) {
+    if (dist2D(player.x, player.z, eggWorld.x, eggWorld.z) > Math.max(18.0, Catalog.WORLD.stealRange + 8.0)) {
       player.ws.send({ type: 'error', message: 'Move closer to the egg to steal it!' });
       return;
     }
@@ -1850,7 +1850,7 @@ class GameServer {
       return;
     }
     const ev = room.secretEvent.active;
-    if (dist2D(player.x, player.z, ev.x, ev.z) > 11.5) {
+    if (dist2D(player.x, player.z, ev.x, ev.z) > 28.0) {
       player.ws.send({ type: 'error', message: 'Move closer to the Secret Egg!' });
       return;
     }
