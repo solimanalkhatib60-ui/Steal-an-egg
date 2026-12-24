@@ -72,8 +72,8 @@ class Room {
         lastAttackAt: 0,
         attackUntil: 0,
         patrolAngle: Math.random() * Math.PI * 2,
-        speed: def.speed,
-        detectRange: def.detectRange,
+        speed: Number((def.speed * 1.28).toFixed(2)),
+        detectRange: Math.round(def.detectRange * 1.22),
         knockback: def.knockback,
         launchY: def.launchY,
         intelligence: def.intelligence,
@@ -323,6 +323,296 @@ class GameServer {
     // Immediately return any stolen egg being carried so it is never lost/duplicated
     if (player.carrying) {
       this._returnCarriedEgg(room, player, 'disconnected');
+    }
+
+    player.ws = null;
+    this.db.markDirty();
+
+    // Grace period for reconnection
+    if (room.pendingTimers.has(player.id)) {
+      clearTimeout(room.pendingTimers.get(player.id));
+    }
+    const timer = setTimeout(() => {
+      room.pendingTimers.delete(player.id);
+      if (player.ws && !player.ws.closed) return;
+      this._removePlayerFromRoom(room, player);
+    }, this.reconnectGraceMs);
+    timer.unref();
+    room.pendingTimers.set(player.id, timer);
+
+    room.broadcast({
+      type: 'toast',
+      level: 'info',
+      message: `${player.account.displayName} disconnected.`,
+    });
+  }
+
+  _removePlayerFromRoom(room, player) {
+    if (player.carrying) {
+      this._returnCarriedEgg(room, player, 'left');
+    }
+    const base = room.bases[player.baseIndex];
+    if (base && base.ownerId === player.id) {
+      base.ownerId = null;
+      base.gateLocked = false;
+      base.gateLockUntil = 0;
+      base.shieldUntil = 0;
+      base.alarmUntil = 0;
+    }
+    room.players.delete(player.id);
+    this.db.markDirty();
+    this.db.saveSync();
+
+    // Clean up empty private rooms (keep at least 1 public room)
+    if (room.players.size === 0 && (room.isPrivate || this.getPublicRoomsList().length > 1)) {
+      this.rooms.delete(room.code);
+    } else {
+      room.broadcast({
+        type: 'toast',
+        level: 'info',
+        message: `${player.account.displayName} left the room.`,
+      });
+    }
+  }
+
+  _awardSpeedXp(room, player, amount) {
+    const acc = player.account;
+    if (!acc.speedLevel || acc.speedLevel < 1) acc.speedLevel = 1;
+    if (!acc.speedXp || acc.speedXp < 0) acc.speedXp = 0;
+    if (acc.speedLevel >= Catalog.SPEED_MAX_LEVEL) return;
+
+    acc.speedXp += Math.max(0, amount || 0);
+    let leveled = false;
+    while (acc.speedLevel < Catalog.SPEED_MAX_LEVEL && acc.speedXp >= Catalog.getSpeedXpForNextLevel(acc.speedLevel)) {
+      acc.speedXp -= Catalog.getSpeedXpForNextLevel(acc.speedLevel);
+      acc.speedLevel += 1;
+      leveled = true;
+      const trail = Catalog.getSpeedTrailForLevel(acc.speedLevel);
+      const isMilestone = trail && trail.minLevel === acc.speedLevel;
+      if (player.ws && !player.ws.closed && (acc.speedLevel % 5 === 0 || acc.speedLevel <= 10 || isMilestone)) {
+        player.ws.send({
+          type: 'speed_level_up',
+          speedLevel: acc.speedLevel,
+          currentSpeed: Catalog.getSpeedForLevel(acc.speedLevel),
+          trailUnlocked: isMilestone ? trail.name : null,
+          trailColor: isMilestone ? trail.color : null,
+        });
+      }
+      if (isMilestone) {
+        room.broadcast({
+          type: 'toast',
+          level: 'success',
+          message: `⚡ ${acc.displayName} reached Speed Lv.${acc.speedLevel} & unlocked ${trail.name} trail!`,
+        });
+      }
+    }
+    this.db.markDirty();
+    if (leveled) this._sendPrivateProfile(player);
+  }
+
+  _handleGrabWildEgg(room, player, msg, now) {
+    if (player.stunnedUntil > now) return;
+    if (player.carrying) {
+      player.ws.send({ type: 'error', message: 'You are already carrying an egg! Escape to a Safe Zone!' });
+      return;
+    }
+    const m = room.monsters.find((x) => x.nestId === msg.nestId);
+    if (!m) {
+      player.ws.send({ type: 'error', message: 'Egg nest not found.' });
+      return;
+    }
+
+    // Grabbing either from the nest OR recovering a dropped egg on the ground
+    let grabX = m.homeX;
+    let grabZ = m.homeZ;
+    let isRecover = false;
+    if (m.droppedEgg) {
+      grabX = m.droppedEgg.x;
+      grabZ = m.droppedEgg.z;
+      isRecover = true;
+    } else if (!m.eggAvailable) {
+      player.ws.send({ type: 'error', message: 'That egg was already grabbed! Wait for respawn.' });
+      return;
+    }
+
+    if (dist2D(player.x, player.z, grabX, grabZ) > 7.5) {
+      player.ws.send({ type: 'error', message: 'Get closer to the egg nest!' });
+      return;
+    }
+
+    if (typeof m.eggsLeft !== 'number') m.eggsLeft = 5;
+    if (!isRecover) m.eggsLeft = Math.max(0, m.eggsLeft - 1);
+    m.eggAvailable = m.eggsLeft > 0;
+    if (m.eggsLeft <= 0 && !m.eggRespawnAt) m.eggRespawnAt = now + 30000;
+    m.droppedEgg = null;
+    m.awake = true;
+    m.wakingUntil = now + 750;
+    m.state = 'wake';
+    m.targetId = player.id;
+
+    let chosenId = m.eggId;
+    if (msg.chosenEggId && Catalog.getEggById(msg.chosenEggId)) {
+      const baseDef = Catalog.getEggById(m.eggId);
+      const pickDef = Catalog.getEggById(msg.chosenEggId);
+      if (baseDef && pickDef && Math.abs(pickDef.level - baseDef.level) <= 5) {
+        chosenId = pickDef.id;
+      }
+    }
+    const eggSc = Math.max(0.7, Math.min(1.8, Number(msg.chosenEggScale) || 1.0));
+    player.carrying = {
+      isWild: true,
+      nestId: m.nestId,
+      eggId: chosenId,
+      eggScale: eggSc,
+      fromOwnerId: null,
+      startedAt: now,
+    };
+    player.anim = 'carry';
+
+    const eggDef = Catalog.getEggById(chosenId);
+    const mDef = Catalog.getMonsterById(m.monsterId);
+    room.broadcast({
+      type: 'monster_woke_up',
+      nestId: m.nestId,
+      monsterId: m.monsterId,
+      monsterName: mDef ? mDef.name : 'Monster',
+      targetId: player.id,
+      targetName: player.account.displayName,
+    });
+    room.broadcast({
+      type: 'wild_egg_grabbed',
+      playerId: player.id,
+      playerName: player.account.displayName,
+      nestId: m.nestId,
+      eggId: m.eggId,
+      eggName: eggDef ? eggDef.name : 'Wild Egg',
+      monsterId: m.monsterId,
+      monsterName: mDef ? mDef.name : 'Guardian',
+      isRecover,
+    });
+  }
+
+  _completeWildEggEscape(room, player, now) {
+    if (!player.carrying || !player.carrying.isWild) return;
+    const { nestId, eggId } = player.carrying;
+    player.carrying = null;
+    player.anim = 'idle';
+
+    const m = room.monsters.find((x) => x.nestId === nestId);
+    if (m) {
+      m.eggRespawnAt = 0;
+      m.state = 'return';
+      m.targetId = null;
+    }
+
+    const eggDef = Catalog.getEggById(eggId);
+    const uid = makeUid('egg');
+    const maxSlots = Catalog.WORLD.baseStartSlots + (player.account.upgrades.slots || 0);
+    const usedSlots = new Set(player.account.placedEggs.filter((e) => !e.hatched).map((e) => e.slotIndex));
+    let freeSlot = -1;
+    for (let i = 0; i < maxSlots; i++) {
+      if (!usedSlots.has(i)) { freeSlot = i; break; }
+    }
+
+    if (freeSlot !== -1) {
+      const dur = Catalog.getHatchDuration(eggId, player.account.upgrades.incubator || 0);
+      player.account.placedEggs.push({ uid, eggId, slotIndex: freeSlot, placedAt: now, hatchAt: now + dur * 1000, hatched: false });
+    } else {
+      player.account.inventoryEggs.push({ uid, eggId, boughtAt: now });
+    }
+
+    const cashBonus = eggDef ? Math.max(40, Math.round(eggDef.price * 0.45)) : 50;
+    const xpBonus = eggDef ? Math.round(eggDef.xpReward * 1.4) : 45;
+    const speedBonus = eggDef ? Math.round(28 + eggDef.level * 1.5) : 30;
+    player.account.cash += cashBonus;
+    player.account.totalEarned += cashBonus;
+    player.account.stealsCompleted = (player.account.stealsCompleted || 0) + 1;
+    this._awardXp(room, player, xpBonus, 'wild_egg');
+    this._awardSpeedXp(room, player, speedBonus);
+    this._sendPrivateProfile(player);
+
+    room.broadcast({
+      type: 'wild_egg_secured',
+      playerId: player.id,
+      playerName: player.account.displayName,
+      nestId,
+      eggId,
+      eggName: eggDef ? eggDef.name : 'Wild Egg',
+      cashBonus,
+      xpBonus,
+      speedBonus,
+      autoPlaced: freeSlot !== -1,
+    });
+  }
+
+  _updateMonsters(room, now, dt) {
+    // Day/Night cycle: 5 minutes (300s) Day -> 35s Night. During Night, players return to Safe Zone & eggs refill!
+    const cycleMs = 335000;
+    const isNight = (now % cycleMs) >= 300000;
+    if (room._wasNight === false && isNight) {
+      for (const rm of room.monsters) {
+        if (!rm.droppedEgg) {
+          rm.eggsLeft = rm.maxEggs || 5;
+          rm.eggAvailable = true;
+          rm.eggRespawnAt = 0;
+        }
+      }
+      for (const rp of room.players.values()) {
+        if (rp.z < Catalog.WORLD.safeLineZ) {
+          rp.z = Catalog.WORLD.safeLineZ + 6;
+        }
+      }
+      room.broadcast({ type: 'night_restock', isNight: true });
+    } else if (room._wasNight === true && !isNight) {
+      room.broadcast({ type: 'night_restock', isNight: false });
+    }
+    room._wasNight = isNight;
+    for (const m of room.monsters) {
+      // Eggs ONLY restock when Night falls (handled by room Day/Night cycle below — like Roblox!).
+
+      // Return dropped egg back to nest after 10 seconds
+      if (m.droppedEgg && now >= m.droppedEgg.returnAt) {
+        m.droppedEgg = null;
+        m.eggAvailable = true;
+        m.awake = false;
+        m.state = 'sleep';
+        room.broadcast({ type: 'wild_egg_returned', nestId: m.nestId });
+      }
+
+      // If sleeping peacefully and egg is still in nest, STAY ASLEEP until stolen!
+      if (!m.awake && m.eggAvailable && !m.droppedEgg) {
+        m.state = 'sleep';
+        m.targetId = null;
+        continue;
+      }
+
+      // Brief dramatic wake-up roar pause before full sprint chase!
+      if (m.wakingUntil && now < m.wakingUntil) {
+        m.state = 'wake';
+        continue;
+      }
+
+      // Find best valid target (ONLY when awake: prioritize player carrying THIS monster's egg!)
+      let target = null;
+      let bestDist = Infinity;
+      for (const p of room.players.values()) {
+        if (!p.ws || p.ws.closed) continue;
+        if (Catalog.isSafeZone(p.x, p.z, p.baseIndex)) continue;
+        const d = dist2D(m.x, m.z, p.x, p.z);
+        // STRICT RULE: ONLY chase the player who actually touched/stole THIS monster's egg!
+        const hasMyEgg = p.carrying && p.carrying.isWild && p.carrying.nestId === m.nestId;
+        if (hasMyEgg) {
+          target = p;
+          bestDist = d;
+          break;
+        }
+      }
+
+      if (m.eggRespawnAt && now >= m.eggRespawnAt) {
+        m.eggsLeft = m.maxEggs || 5;
+        m.eggAvailable = true;
+        m.eggRespawnAt = 0;
+  , player, 'disconnected');
     }
 
     player.ws = null;
