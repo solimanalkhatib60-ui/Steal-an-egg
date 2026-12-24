@@ -338,6 +338,72 @@
     }
   }
 
+
+  // Automatic HTTPS Realtime Fallback when WebSocket (/ws) is blocked (code 1006)
+  function startHttpFallback(onOpenAction) {
+    var base = ((window.GAME_CONFIG && window.GAME_CONFIG.BACKEND_URL) || location.origin).replace(/\/+$/, '');
+    setLobbyStatus('Switching to HTTPS Live Sync...');
+    fetch(base + '/api/rt/open', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        var cid = d.cid;
+        var outbox = [];
+        var pollTimer = null;
+        var closed = false;
+        var fakeWs = {
+          readyState: 1,
+          isHttpFallback: true,
+          send: function (str) {
+            if (closed) return;
+            outbox.push(str);
+          },
+          close: function () {
+            closed = true;
+            this.readyState = 3;
+            if (pollTimer) clearInterval(pollTimer);
+          }
+        };
+        function flushAndPoll() {
+          if (closed) return;
+          if (outbox.length) {
+            var batch = outbox.splice(0, outbox.length);
+            fetch(base + '/api/rt/send', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ cid: cid, msgs: batch }),
+            })
+              .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+              .then(function (res) {
+                (res.msgs || []).forEach(function (m) {
+                  try { handleServerMessage(JSON.parse(m)); } catch (_e) {}
+                });
+              })
+              .catch(function () {});
+          } else {
+            fetch(base + '/api/rt/poll?cid=' + encodeURIComponent(cid), { cache: 'no-store' })
+              .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+              .then(function (res) {
+                (res.msgs || []).forEach(function (m) {
+                  try { handleServerMessage(JSON.parse(m)); } catch (_e) {}
+                });
+              })
+              .catch(function () {});
+          }
+        }
+        state.ws = fakeWs;
+        state.connected = true;
+        state.usingHttpFallback = true;
+        pollTimer = setInterval(flushAndPoll, 120);
+        setLobbyStatus('Connected via HTTPS Live Sync!');
+        showToast('🟢 Connected via HTTPS Live Sync!', 'success');
+        if (onOpenAction) onOpenAction();
+        setTimeout(flushAndPoll, 40);
+      })
+      .catch(function (e) {
+        setLobbyStatus('Server unreachable (' + (e && e.message ? e.message : 'offline') + '). Tap retry.', true);
+      });
+  }
+
   // WebSocket Networking
   function connectWebSocket(onOpenAction) {
     var wsUrl = window.GAME_CONFIG.getWsUrl();
@@ -389,20 +455,13 @@
           }
         }, 2500);
       } else {
-        var curUrl = (window.GAME_CONFIG && window.GAME_CONFIG.BACKEND_URL) || location.origin;
         if (location.protocol === 'file:') {
-          setLobbyStatus('Opened as local file (no server). Use hatch-and-snatch-preview.html or host hatch-and-snatch-full.zip on Render.', true);
+          setLobbyStatus('Opened as local file (no server). Use hatch-and-snatch-preview.html or host on Render.', true);
+        } else if (!state.usingHttpFallback && !window.LocalPreviewWS) {
+          startHttpFallback(onOpenAction);
         } else {
-          var _codeTxt = ev && ev.code ? ('code ' + ev.code) : 'offline';
-        setLobbyStatus('WS failed (' + _codeTxt + ') on ' + curUrl + ' — checking server...', true);
-        fetch(curUrl.replace(/\/+$/, '') + '/api/health', { cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
-          .then(function (d) {
-            setLobbyStatus('HTTP OK (uptime ' + (d.uptimeSec || 0) + 's), but WebSocket blocked (' + _codeTxt + '). Check Render Logs or tap retry.', true);
-          })
-          .catch(function (e) {
-            setLobbyStatus('Server HTTP unreachable (' + (e && e.message ? e.message : 'offline') + ') at ' + curUrl + '.', true);
-          });
+          var curUrl = (window.GAME_CONFIG && window.GAME_CONFIG.BACKEND_URL) || location.origin;
+          setLobbyStatus('Server unreachable at ' + curUrl + '. Tap Online Multiplayer to retry.', true);
         }
       }
     };
