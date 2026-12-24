@@ -659,11 +659,26 @@
     return Number((Math.max(0.8, 1.0 + lv * 0.08) * Math.pow(sc, 2.1)).toFixed(1));
   }
 
+  const SEASONS = [
+    { id: 'spring', name: 'Spring Season', icon: '🌸', sky: '#93e5d8', fog: '#b8f0e4', bonusLabel: '+15% Cash', color: '#f472b6' },
+    { id: 'summer', name: 'Summer Season', icon: '☀️', sky: '#60b6f5', fog: '#bae6fd', bonusLabel: '+25% Speed XP', color: '#facc15' },
+    { id: 'autumn', name: 'Autumn Season', icon: '🍂', sky: '#f5b884', fog: '#fed7aa', bonusLabel: '+20% Hatch Speed', color: '#f97316' },
+    { id: 'winter', name: 'Winter Season', icon: '❄️', sky: '#cfe8fc', fog: '#e0f2fe', bonusLabel: '+30% Secret Luck', color: '#38bdf8' },
+  ];
+  const SEASON_DURATION_MS = 10 * 60 * 1000; // Changes every 10 minutes automatically!
+  function getCurrentSeason(nowMs) {
+    var t = typeof nowMs === 'number' ? nowMs : Date.now();
+    var idx = Math.floor(t / SEASON_DURATION_MS) % SEASONS.length;
+    return SEASONS[idx] || SEASONS[0];
+  }
   const EVENT_EGG_TYPES = [
-    { id: 'divine_halloween', label: 'DIVINE HALLOWEEN EGG', badge: '🎃 DIVINE HALLOWEEN', color: '#f97316', beam: '#a855f7' },
-    { id: 'secret',           label: 'SECRET EGG',           badge: '🌟 SECRET',           color: '#f472b6', beam: '#f472b6' },
-    { id: 'eternal',          label: 'ETERNAL EGG',          badge: '🔥 ETERNAL',          color: '#ef4444', beam: '#fbbf24' },
-    { id: 'divine',           label: 'DIVINE EGG',           badge: '👑 DIVINE',           color: '#fde047', beam: '#fef08a' },
+    { id: 'spring_blossom', label: 'SPRING BLOSSOM EGG', badge: '🌸 SPRING',   color: '#f472b6', beam: '#fbcfe8' },
+    { id: 'summer_sun',     label: 'SUMMER SOLAR EGG',   badge: '☀️ SUMMER',   color: '#facc15', beam: '#fef08a' },
+    { id: 'autumn_amber',   label: 'AUTUMN HARVEST EGG', badge: '🍂 AUTUMN',   color: '#f97316', beam: '#fdba74' },
+    { id: 'winter_frost',   label: 'WINTER FROST EGG',   badge: '❄️ WINTER',   color: '#38bdf8', beam: '#e0f2fe' },
+    { id: 'secret',         label: 'SECRET EGG',         badge: '🌟 SECRET',   color: '#a855f7', beam: '#e879f9' },
+    { id: 'eternal',        label: 'ETERNAL EGG',        badge: '🔥 ETERNAL',  color: '#ef4444', beam: '#fbbf24' },
+    { id: 'divine',         label: 'DIVINE EGG',         badge: '👑 DIVINE',   color: '#fde047', beam: '#ffffff' },
   ];
   const SECRET_DROP_INTERVAL_MS = 10 * 60 * 1000; // Every 10 minutes
 
@@ -956,6 +971,8 @@
     getZoneAtZ,
     SECRET_DROP_INTERVAL_MS,
     EVENT_EGG_TYPES,
+    SEASONS,
+    getCurrentSeason,
     SHOP_TRAILS,
     getTrailById,
     getTrailMult,
