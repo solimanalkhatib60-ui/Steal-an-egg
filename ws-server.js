@@ -203,7 +203,7 @@ function attachWebSocketServer(httpServer, { pathPrefix = '/ws', verifyOrigin, o
     }
 
     const origin = req.headers.origin;
-    if (verifyOrigin && origin && !verifyOrigin(origin)) {
+    if (verifyOrigin && origin && !verifyOrigin(origin, req)) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
       socket.destroy();
       return;
@@ -227,7 +227,8 @@ function attachWebSocketServer(httpServer, { pathPrefix = '/ws', verifyOrigin, o
       'Upgrade: websocket',
       'Connection: Upgrade',
       `Sec-WebSocket-Accept: ${accept}`,
-      '\r\n',
+      '',
+      '',
     ];
     socket.setNoDelay(true);
     socket.write(headers.join('\r\n'));
