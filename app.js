@@ -393,7 +393,16 @@
         if (location.protocol === 'file:') {
           setLobbyStatus('Opened as local file (no server). Use hatch-and-snatch-preview.html or host hatch-and-snatch-full.zip on Render.', true);
         } else {
-          setLobbyStatus('WS closed (' + (ev && ev.code ? 'code ' + ev.code : 'offline') + ') on ' + curUrl + '. Check Render Logs or tap Online Multiplayer to retry.', true);
+          var _codeTxt = ev && ev.code ? ('code ' + ev.code) : 'offline';
+        setLobbyStatus('WS failed (' + _codeTxt + ') on ' + curUrl + ' — checking server...', true);
+        fetch(curUrl.replace(/\/+$/, '') + '/api/health', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+          .then(function (d) {
+            setLobbyStatus('HTTP OK (uptime ' + (d.uptimeSec || 0) + 's), but WebSocket blocked (' + _codeTxt + '). Check Render Logs or tap retry.', true);
+          })
+          .catch(function (e) {
+            setLobbyStatus('Server HTTP unreachable (' + (e && e.message ? e.message : 'offline') + ') at ' + curUrl + '.', true);
+          });
         }
       }
     };
