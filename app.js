@@ -2006,30 +2006,6 @@
         spawnBurst(state.localPos.x, 0.38, state.localPos.z, myTrail ? myTrail.color : '#38bdf8', 1);
       }
 
-      // Auto-touch grab: physically touching a sleeping monster's egg wakes the monster immediately!
-      if (!state.carrying && state.inRoom && (!state._lastTouchTry || nowMs - state._lastTouchTry > 900)) {
-        var pxT = state.localPos.x, pzT = state.localPos.z;
-        for (var nidT in monsterMeshes) {
-          var mmT = monsterMeshes[nidT];
-          if (!mmT.eggMesh || !mmT.eggMesh.visible) continue;
-          var nxT = mmT.nestGroup.position.x, nzT = mmT.nestGroup.position.z;
-          if (Math.hypot(pxT - nxT, pzT - nzT) > 8.5) continue;
-          var nodesT = mmT.eggMesh.userData.eggNodes || [];
-          var hitNode = null, hitDist = Infinity;
-          for (var ti = 0; ti < nodesT.length; ti++) {
-            var ndT = nodesT[ti];
-            if (!ndT.visible) continue;
-            var dT = Math.hypot(pxT - (nxT + ndT.position.x), pzT - (nzT + ndT.position.z));
-            if (dT <= 2.2 && dT < hitDist) { hitDist = dT; hitNode = ndT; }
-          }
-          if (hitNode) {
-            state._lastTouchTry = nowMs;
-            send({ type: 'grab_wild_egg', nestId: nidT, chosenEggId: hitNode.userData.eggId, chosenEggScale: hitNode.userData.eggScale || 1.0 });
-            break;
-          }
-        }
-      }
-
       // Gravity, jumping, falling & landing
       if (!state.onGround) {
         state.velY -= 28 * dt;
