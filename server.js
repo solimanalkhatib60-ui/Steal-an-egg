@@ -7,6 +7,61 @@ const { GameDB } = require('./db');
 const { GameServer } = require('./game');
 const { attachWebSocketServer } = require('./ws');
 
+// Built-in HTTPS Realtime Fallback (automatic when WebSocket /ws is blocked with code 1006)
+const EventEmitter = require('events');
+const crypto = require('crypto');
+const rtClients = new Map();
+
+class HttpRTClient extends EventEmitter {
+  constructor() {
+    super();
+    this.id = 'rt_' + crypto.randomBytes(6).toString('hex');
+    this.closed = false;
+    this.queue = [];
+    this.lastSeen = Date.now();
+    this._msgTimestamps = [];
+  }
+  allowRate(maxPerSec = 45) {
+    const now = Date.now();
+    const cutoff = now - 1000;
+    while (this._msgTimestamps.length && this._msgTimestamps[0] < cutoff) this._msgTimestamps.shift();
+    if (this._msgTimestamps.length >= maxPerSec) return false;
+    this._msgTimestamps.push(now);
+    return true;
+  }
+  send(obj) {
+    if (this.closed) return;
+    this.queue.push(typeof obj === 'string' ? obj : JSON.stringify(obj));
+    if (this.queue.length > 250) this.queue.shift();
+  }
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    rtClients.delete(this.id);
+    this.emit('close');
+  }
+}
+
+setInterval(() => {
+  const cutoff = Date.now() - 25000;
+  for (const c of rtClients.values()) {
+    if (c.lastSeen < cutoff) c.close();
+  }
+}, 10000).unref();
+
+function readJsonBody(req, cb) {
+  let body = '';
+  req.on('data', (chunk) => {
+    body += chunk;
+    if (body.length > 65536) { req.destroy(); cb(null); }
+  });
+  req.on('end', () => {
+    try { cb(body ? JSON.parse(body) : {}); } catch (_e) { cb(null); }
+  });
+  req.on('error', () => cb(null));
+}
+
+
 const PORT = Number(process.env.PORT) || 10000;
 const DATABASE_PATH = process.env.DATABASE_PATH || path.join(__dirname, 'hatch-and-snatch-db.json');
 const PUBLIC_DIR = __dirname;
@@ -64,7 +119,7 @@ function setCors(req, res) {
   } else if (!origin) {
     res.setHeader('Access-Control-Allow-Origin', '*');
   }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 }
 
@@ -109,6 +164,43 @@ const server = http.createServer((req, res) => {
       list.sort((a, b) => (b.speedLevel || 1) - (a.speedLevel || 1) || (b.racesWon || 0) - (a.racesWon || 0));
     }
     sendJson(res, 200, { sort, leaderboard: list.slice(0, 25) });
+    return;
+  }
+
+
+  if (pathname === '/api/rt/open') {
+    const c = new HttpRTClient();
+    rtClients.set(c.id, c);
+    gameServer.handleConnection(c);
+    sendJson(res, 200, { cid: c.id });
+    return;
+  }
+
+  if (pathname === '/api/rt/send' && req.method === 'POST') {
+    readJsonBody(req, (data) => {
+      if (!data || !data.cid) return sendJson(res, 400, { error: 'missing cid' });
+      const c = rtClients.get(data.cid);
+      if (!c || c.closed) return sendJson(res, 404, { error: 'closed' });
+      c.lastSeen = Date.now();
+      const msgs = Array.isArray(data.msgs) ? data.msgs : (data.msg ? [data.msg] : []);
+      for (const m of msgs) {
+        c.emit('message', typeof m === 'string' ? m : JSON.stringify(m));
+      }
+      const out = c.queue;
+      c.queue = [];
+      sendJson(res, 200, { msgs: out });
+    });
+    return;
+  }
+
+  if (pathname === '/api/rt/poll') {
+    const cid = parsedUrl.searchParams.get('cid');
+    const c = cid && rtClients.get(cid);
+    if (!c || c.closed) return sendJson(res, 404, { error: 'closed' });
+    c.lastSeen = Date.now();
+    const out = c.queue;
+    c.queue = [];
+    sendJson(res, 200, { msgs: out });
     return;
   }
 
@@ -177,7 +269,7 @@ const server = http.createServer((req, res) => {
     const mime = MIME_TYPES[ext] || 'application/octet-stream';
     res.writeHead(200, {
       'Content-Type': mime,
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
+      'Cache-Control': (ext === '.html' || ext === '.js' || ext === '.css') ? 'no-cache, no-store, must-revalidate' : 'public, max-age=300',
     });
     fs.createReadStream(fullPath).pipe(res);
   });
