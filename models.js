@@ -493,6 +493,206 @@
       addFeatheredWing(body, 1, sMat, aMat, 1.25, 1.28, 0);
       addStylizedEyes(body, 0, 1.74, 0.62, 0.16, 0.09);
     } else if (fam === 'dragon_wyvern') {
+      var dt = new THREE.Mesh(new THREE.Cr = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.065, 8, 22), accentMat);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 0.92;
+      group.add(collar);
+    }
+
+    // Tier 3+: Crystal Side Fins
+    if (vt >= 3) {
+      for (var f = 0; f < 4; f++) {
+        var fa = (f / 4) * Math.PI * 2;
+        var fin = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.68, 5), accentMat);
+        fin.position.set(Math.cos(fa) * 0.82, 0.75, Math.sin(fa) * 0.82);
+        fin.rotation.z = -Math.cos(fa) * 0.55;
+        fin.rotation.x = Math.sin(fa) * 0.55;
+        group.add(fin);
+      }
+    }
+
+    // Tier 4+: Royal Crown / Crest
+    if (vt >= 4) {
+      var crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.075, 8, 18), accentMat);
+      crownRing.rotation.x = Math.PI / 2;
+      crownRing.position.y = 2.08;
+      group.add(crownRing);
+      var spikes = vt >= 5 ? 6 : 4;
+      for (var c = 0; c < spikes; c++) {
+        var ca = (c / spikes) * Math.PI * 2;
+        var sp = new THREE.Mesh(new THREE.ConeGeometry(0.1, vt >= 5 ? 0.44 : 0.3, 5), accentMat);
+        sp.position.set(Math.cos(ca) * 0.42, 2.26, Math.sin(ca) * 0.42);
+        group.add(sp);
+      }
+    }
+
+    // Dynamic FX Group (rings, orbiting prism shards, cosmic halo)
+    var fxGroup = new THREE.Group();
+    fxGroup.position.y = 1.1;
+    if (vt >= 2) {
+      var rMat = new THREE.MeshBasicMaterial({ color: rar.glow, transparent: true, opacity: 0.75 });
+      var r1 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.045, 8, 28), rMat);
+      r1.rotation.x = Math.PI / 2.4;
+      fxGroup.add(r1);
+    }
+    if (vt >= 4) {
+      var r2 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.36, 0.045, 8, 28),
+        new THREE.MeshBasicMaterial({ color: eggDef.accent, transparent: true, opacity: 0.72 })
+      );
+      r2.rotation.y = Math.PI / 2.2;
+      r2.rotation.x = 0.5;
+      fxGroup.add(r2);
+    }
+    if (vt >= 5) {
+      var count = vt >= 6 ? 6 : 4;
+      var shMat = new THREE.MeshBasicMaterial({ color: vt >= 6 ? '#2dd4bf' : '#fde047' });
+      for (var k = 0; k < count; k++) {
+        var ka = (k / count) * Math.PI * 2;
+        var sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), shMat);
+        sh.position.set(Math.cos(ka) * 1.4, Math.sin(k * 1.7) * 0.38, Math.sin(ka) * 1.4);
+        fxGroup.add(sh);
+      }
+    }
+    if (vt >= 6) {
+      var aura = new THREE.Mesh(
+        new THREE.SphereGeometry(1.35, 16, 12),
+        new THREE.MeshBasicMaterial({ color: rar.color, transparent: true, opacity: 0.16, depthWrite: false })
+      );
+      fxGroup.add(aura);
+    }
+    group.add(fxGroup);
+
+    // Cracks (gradually revealed while hatching)
+    var cracks = new THREE.Group();
+    cracks.position.y = 1.05;
+    if (!crackMatCache.dark) crackMatCache.dark = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+    for (var cr = 0; cr < 5; cr++) {
+      var cm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.58, 0.06), crackMatCache.dark);
+      var angC = cr * 1.25 + 0.2;
+      cm.position.set(Math.cos(angC) * 0.7, cr % 2 === 0 ? 0.18 : -0.18, Math.sin(angC) * 0.7);
+      cm.rotation.z = cr % 2 === 0 ? 0.45 : -0.45;
+      cm.visible = false;
+      cracks.add(cm);
+    }
+    group.add(cracks);
+
+    group.scale.setScalar(s);
+    group.userData = { eggDef: eggDef, shell: shell, fxGroup: fxGroup, cracks: cracks };
+    return group;
+  }
+
+  // Helper: Expressive glossy layered eyes with white sclera, dark pupil & highlight dot
+  function addStylizedEyes(parent, cx, cy, cz, spread, eyeSize) {
+    var r = eyeSize || 0.12;
+    var scleraMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    var pupilMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+    [-spread, spread].forEach(function (ox) {
+      var s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), scleraMat);
+      s.position.set(cx + ox, cy, cz);
+      var p = new THREE.Mesh(new THREE.SphereGeometry(r * 0.62, 8, 8), pupilMat);
+      p.position.set(cx + ox, cy - r * 0.05, cz + r * 0.52);
+      var h = new THREE.Mesh(new THREE.SphereGeometry(r * 0.24, 6, 6), scleraMat);
+      h.position.set(cx + ox + r * 0.22, cy + r * 0.25, cz + r * 0.88);
+      parent.add(s, p, h);
+    });
+  }
+
+  function addQuadLegs(body, mat, pawMat, xSpread, zFront, zBack, legH, legR) {
+    [[ -xSpread, zFront ], [ xSpread, zFront ], [ -xSpread, zBack ], [ xSpread, zBack ]].forEach(function (pos, idx) {
+      var leg = new THREE.Mesh(new THREE.CapsuleGeometry(legR, legH * 0.65, 5, 8), mat);
+      leg.position.set(pos[0], legH * 0.58, pos[1]);
+      leg.castShadow = true;
+      leg.name = 'leg' + idx;
+      var paw = new THREE.Mesh(new THREE.SphereGeometry(legR * 1.18, 8, 8), pawMat);
+      paw.scale.set(1.0, 0.55, 1.3);
+      paw.position.set(pos[0], legR * 0.55, pos[1] + legR * 0.45);
+      body.add(leg, paw);
+    });
+  }
+
+  function addFeatheredWing(parent, side, mat, accentMat, span, y, z) {
+    var wg = new THREE.Group();
+    wg.position.set(side * 0.52, y, z);
+    for (var i = 0; i < 3; i++) {
+      var blade = new THREE.Mesh(new THREE.BoxGeometry(span * (1 - i * 0.18), 0.1, 0.34), i === 0 ? mat : accentMat);
+      blade.position.set(side * (span * 0.48 - i * 0.08), -i * 0.08, -i * 0.22);
+      blade.rotation.y = side * (-0.12 - i * 0.18);
+      blade.castShadow = true;
+      wg.add(blade);
+    }
+    wg.name = side < 0 ? 'wingL' : 'wingR';
+    parent.add(wg);
+  }
+
+  // 12 COMPLETE STYLIZED MULTI-PART CREATURE RIGS (108 unique species!)
+  function createCreatureMesh(crDef, customScale) {
+    var group = new THREE.Group();
+    var pTex = getCreatureTexture(crDef.primary, crDef.accent, crDef.texture || 'fur');
+    var rar = window.GameCatalog.RARITIES[crDef.rarity] || window.GameCatalog.RARITIES.common;
+
+    var pMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: crDef.texture === 'crystal' ? 0.2 : 0.48, metalness: crDef.texture === 'nebula' ? 0.35 : 0.08 });
+    var sMat = new THREE.MeshStandardMaterial({ color: crDef.secondary, roughness: 0.45, metalness: 0.12 });
+    var aMat = new THREE.MeshStandardMaterial({ color: crDef.accent, emissive: crDef.accent, emissiveIntensity: rar.fxTier >= 4 ? 0.55 : rar.fxTier >= 2 ? 0.22 : 0.08, roughness: 0.28 });
+
+    var body = new THREE.Group();
+    group.add(body);
+    var fam = crDef.family || 'fox_canine';
+
+    if (fam === 'fox_canine') {
+      var torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.92, 8, 12), pMat);
+      torso.rotation.x = Math.PI / 2; torso.position.set(0, 0.85, 0); torso.castShadow = true;
+      body.add(torso);
+      var chest = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), sMat);
+      chest.position.set(0, 0.92, 0.55); body.add(chest);
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), pMat);
+      head.position.set(0, 1.32, 0.78); head.castShadow = true; body.add(head);
+      var snout = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.46, 8), sMat);
+      snout.rotation.x = Math.PI / 2; snout.position.set(0, 1.24, 1.22); body.add(snout);
+      [-0.24, 0.24].forEach(function (ox) {
+        var ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 6), sMat);
+        ear.position.set(ox, 1.76, 0.72); ear.rotation.z = ox < 0 ? 0.22 : -0.22; body.add(ear);
+      });
+      var tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.75, 6, 10), pMat);
+      tail.position.set(0, 1.15, -0.95); tail.rotation.x = -0.85; body.add(tail);
+      var tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), aMat);
+      tailTip.position.set(0, 1.48, -1.28); body.add(tailTip);
+      addQuadLegs(body, pMat, sMat, 0.28, 0.45, -0.45, 0.65, 0.12);
+      addStylizedEyes(body, 0, 1.38, 1.12, 0.18, 0.11);
+    } else if (fam === 'feline_panther') {
+      var ft = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 1.12, 8, 12), pMat);
+      ft.rotation.x = Math.PI / 2; ft.position.set(0, 0.88, 0); ft.castShadow = true; body.add(ft);
+      var fh = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 12), pMat);
+      fh.scale.set(1.08, 0.96, 1.0); fh.position.set(0, 1.25, 0.82); fh.castShadow = true; body.add(fh);
+      var muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), sMat);
+      muzzle.scale.set(1.2, 0.75, 1.0); muzzle.position.set(0, 1.12, 1.18); body.add(muzzle);
+      [-0.28, 0.28].forEach(function (ox) {
+        var ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 5), sMat);
+        ear.position.set(ox, 1.65, 0.76); body.add(ear);
+      });
+      var whip = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 1.1, 6, 8), sMat);
+      whip.position.set(0, 1.12, -1.0); whip.rotation.x = -0.7; body.add(whip);
+      addQuadLegs(body, pMat, sMat, 0.28, 0.5, -0.5, 0.68, 0.12);
+      addStylizedEyes(body, 0, 1.32, 1.18, 0.19, 0.11);
+    } else if (fam === 'bird_raptor') {
+      var bt = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 12), pMat);
+      bt.scale.set(0.88, 1.12, 1.08); bt.position.set(0, 1.12, 0); bt.castShadow = true; body.add(bt);
+      var bh = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), pMat);
+      bh.position.set(0, 1.68, 0.32); body.add(bh);
+      var beak = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 6), aMat);
+      beak.rotation.x = Math.PI / 1.9; beak.position.set(0, 1.62, 0.72); body.add(beak);
+      var crest = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.48, 5), aMat);
+      crest.position.set(0, 2.08, 0.18); crest.rotation.x = -0.4; body.add(crest);
+      var tailFan = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 0.65), sMat);
+      tailFan.position.set(0, 0.92, -0.75); tailFan.rotation.x = -0.35; body.add(tailFan);
+      [-0.22, 0.22].forEach(function (ox) {
+        var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.65, 6), aMat);
+        leg.position.set(ox, 0.34, 0.05); body.add(leg);
+      });
+      addFeatheredWing(body, -1, sMat, aMat, 1.25, 1.28, 0);
+      addFeatheredWing(body, 1, sMat, aMat, 1.25, 1.28, 0);
+      addStylizedEyes(body, 0, 1.74, 0.62, 0.16, 0.09);
+    } else if (fam === 'dragon_wyvern') {
       var dt = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 1.0, 8, 12), pMat);
       dt.rotation.x = Math.PI / 2.2; dt.position.set(0, 1.02, 0); dt.castShadow = true; body.add(dt);
       var neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.68, 6, 8), pMat);
