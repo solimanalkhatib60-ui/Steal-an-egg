@@ -121,7 +121,7 @@
   function getSpeedXpForNextLevel(lvl) {
     var L = Math.max(1, Math.floor(lvl || 1));
     // Fast, satisfying level-ups while walking/running down the corridor!
-    return Math.round(14 + (L - 1) * 4.5 + Math.pow(L - 1, 1.18) * 0.45);
+    return Math.round(32 + (L - 1) * 11.0 + Math.pow(L - 1, 1.32) * 1.15);
   }
 
   const SPEED_TRAILS = [
@@ -224,7 +224,7 @@
   // Player XP & Level system (100+ expandable levels)
   function getXpForNextLevel(level) {
     var lv = Math.max(1, Math.floor(level || 1));
-    return Math.round(80 + Math.pow(lv, 1.48) * 32);
+    return Math.round(160 + Math.pow(lv, 1.62) * 55);
   }
 
   function getPlayerLevelReward(level) {
@@ -259,6 +259,181 @@
   function getZoneForEggLevel(eggLevel) {
     for (var i = ZONES.length - 1; i >= 0; i--) {
       if (eggLevel >= ZONES[i].eggLevelMin) return ZONES[i];
+    }
+    return ZONES[0];
+  }
+
+  // 12 Distinct Stylized 3D Anatomical Families
+  // Each family has unique head, body, snout/beak, legs/fins/wings, tail, texture, & animation rig!
+  const FAMILIES = [
+    'fox_canine',       // Long muzzle, fluffy big tail, tall pointed ears, slim agile legs
+    'feline_panther',   // Sleek arched back, tufted ears, whiskers/fangs, curled whip tail
+    'bird_raptor',      // Hooked beak, layered fanned wings, crest feathers, talons, fan tail
+    'dragon_wyvern',    // Long neck, horned crest, bat wings, armored belly plates, spiked tail
+    'turtle_beetle',    // Sculpted dome shell with hex plates, stout legs, horned snout
+    'serpent_eel',      // S-curved multi-segment body, flared hood/fins, sleek horned head
+    'golem_titan',      // Broad shoulder pauldrons, glowing rune core, heavy fists, floating shards
+    'jelly_aqua',       // Translucent ribbed bell cap, glowing core, flowing ribbon tentacles
+    'griffin_sphinx',   // Lion haunches, regal feathered mantle, avian/royal head, spread wings
+    'deer_stag',        // Graceful tall legs, branching antlers, neck ruff, slender leaping body
+    'moth_fairy',       // Plush segmented thorax, huge patterned twin wings, feathery antennae
+    'celestial_seraph', // Haloed sovereign, layered floating prism wings, crowned mask, energy rings
+  ];
+
+  // 108 Genuinely Different Original 3D Creatures (12 families × 9 distinct species!)
+  const SPECIES_TABLE = [
+    // family, prefix, names[9], palettes[9], anims
+    ['fox_canine', 'fx', [
+      'Clover Pup', 'Copper Kit', 'Tide Hound', 'Moss Jackal', 'Ember Fox',
+      'Frost Vixen', 'Sakura Kitsune', 'Solar Fenrir', 'Astral Nine-Tail'
+    ], [
+      ['#e2e8f0', '#94a3b8', '#4ade80'], ['#ea580c', '#fff7ed', '#fbbf24'], ['#0ea5e9', '#bae6fd', '#f8fafc'],
+      ['#15803d', '#86efac', '#facc15'], ['#dc2626', '#fb923c', '#fef08a'], ['#7dd3fc', '#f0f9ff', '#0284c7'],
+      ['#f472b6', '#fff1f2', '#fbbf24'], ['#f59e0b', '#fef3c7', '#ef4444'], ['#2dd4bf', '#312e81', '#fef08a']
+    ], 'prowl'],
+
+    ['feline_panther', 'fl', [
+      'Pebble Lynx', 'Amber Ocelot', 'Reef Tiger', 'Fern Cougar', 'Magma Panther',
+      'Glacier Leopard', 'Dusk Jaguar', 'Crown Lion', 'Void Saber'
+    ], [
+      ['#d6d3d1', '#78716c', '#fbbf24'], ['#f59e0b', '#78350f', '#fef08a'], ['#22d3ee', '#0e7490', '#fda4af'],
+      ['#22c55e', '#14532d', '#fde047'], ['#7f1d1d', '#f97316', '#fde68a'], ['#bae6fd', '#0369a1', '#ffffff'],
+      ['#6d28d9', '#1e1b4b', '#e879f9'], ['#fbbf24', '#b45309', '#fffbeb'], ['#0f172a', '#2dd4bf', '#f43f5e']
+    ], 'prowl'],
+
+    ['bird_raptor', 'br', [
+      'Meadow Finch', 'Coral Macaw', 'Lagoon Heron', 'Bramble Owl', 'Cinder Hawk',
+      'Boreal Falcon', 'Storm Thunderbird', 'Solaris Phoenix', 'Aether Roc'
+    ], [
+      ['#fde047', '#f59e0b', '#22c55e'], ['#fb7185', '#38bdf8', '#fef08a'], ['#06b6d4', '#e0f2fe', '#f43f5e'],
+      ['#854d0e', '#a3e635', '#fef3c7'], ['#ef4444', '#7f1d1d', '#facc15'], ['#e0f2fe', '#0284c7', '#1e3a8a'],
+      ['#3b82f6', '#1e1b4b', '#fde047'], ['#f97316', '#fbbf24', '#fff1f2'], ['#99f6e4', '#312e81', '#fbbf24']
+    ], 'flap'],
+
+    ['dragon_wyvern', 'dr', [
+      'Sprout Drake', 'Tide Wyvern', 'Jade Scale', 'Iron Gargoyle', 'Pyre Wyrm',
+      'Rime Dragon', 'Amethyst Wyvern', 'Chrono Drake', 'Infinity Wyrm'
+    ], [
+      ['#4ade80', '#166534', '#fef08a'], ['#0ea5e9', '#0369a1', '#67e8f9'], ['#10b981', '#064e3b', '#fde047'],
+      ['#64748b', '#334155', '#fb923c'], ['#dc2626', '#7f1d1d', '#fde047'], ['#7dd3fc', '#075985', '#f0f9ff'],
+      ['#9333ea', '#3b0764', '#f5d0fe'], ['#e2e8f0', '#b45309', '#38bdf8'], ['#f8fafc', '#14b8a6', '#ec4899']
+    ], 'glide'],
+
+    ['turtle_beetle', 'tb', [
+      'Moss Shell', 'Sandy Tortoise', 'Kelp Snapper', 'Copper Scarab', 'Basalt Shell',
+      'Crystal Terrapin', 'Rune Goliath', 'Obsidian Titan', 'Omega Shellback'
+    ], [
+      ['#84cc16', '#3f6212', '#fef08a'], ['#fcd34d', '#92400e', '#e7e5e4'], ['#2dd4bf', '#115e59', '#facc15'],
+      ['#b45309', '#451a03', '#38bdf8'], ['#44403c', '#ea580c', '#fde047'], ['#38bdf8', '#0c4a6e', '#e0f2fe'],
+      ['#6366f1', '#1e1b4b', '#67e8f9'], ['#1e293b', '#7e22ce', '#f472b6'], ['#14b8a6', '#0f172a', '#fde047']
+    ], 'stomp'],
+
+    ['serpent_eel', 'sr', [
+      'Reed Cobra', 'Bamboo Coil', 'Pearl Eel', 'Coral Naga', 'Magma Viper',
+      'Frost Basilisk', 'Aurora Serpent', 'Ouroboros Prime', 'Cosmos Naga'
+    ], [
+      ['#a3e635', '#365314', '#fef08a'], ['#22c55e', '#052e16', '#bbf7d0'], ['#67e8f9', '#0e7490', '#f8fafc'],
+      ['#fb7185', '#881337', '#fde047'], ['#f97316', '#7c2d12', '#fef08a'], ['#7dd3fc', '#1e3a8a', '#f0f9ff'],
+      ['#2dd4bf', '#6366f1', '#f472b6'], ['#fbbf24', '#78350f', '#2dd4bf'], ['#4f46e5', '#be185d', '#99f6e4']
+    ], 'slither'],
+
+    ['golem_titan', 'gl', [
+      'Pebble Brute', 'Slate Crag', 'Reef Monolith', 'Amber Warden', 'Forge Colossus',
+      'Glacier Sentinel', 'Prism Archon', 'Aegis Titan', 'Paradox Core'
+    ], [
+      ['#94a3b8', '#475569', '#fde047'], ['#64748b', '#1e293b', '#38bdf8'], ['#0e7490', '#164e63', '#fb7185'],
+      ['#d97706', '#78350f', '#fef08a'], ['#57534e', '#dc2626', '#fbbf24'], ['#bae6fd', '#0284c7', '#e0f2fe'],
+      ['#a855f7', '#38bdf8', '#fef08a'], ['#fbbf24', '#1e293b', '#2dd4bf'], ['#0f172a', '#2dd4bf', '#f43f5e']
+    ], 'stomp'],
+
+    ['jelly_aqua', 'jq', [
+      'Dew Bell', 'Bubble Drifter', 'Lagoon Medus', 'Prism Jelly', 'Solar Flare',
+      'Boreal Wisp', 'Nebula Drifter', 'Astral Kraken', 'Genesis Bell'
+    ], [
+      ['#bae6fd', '#38bdf8', '#ffffff'], ['#67e8f9', '#0284c7', '#e0f2fe'], ['#22d3ee', '#0e7490', '#fda4af'],
+      ['#c084fc', '#38bdf8', '#f472b6'], ['#fb923c', '#facc15', '#fff7ed'], ['#a5f3fc', '#0369a1', '#fef9c3'],
+      ['#818cf8', '#312e81', '#f472b6'], ['#2dd4bf', '#4c1d95', '#fde68a'], ['#14b8a6', '#f472b6', '#fef08a']
+    ], 'float'],
+
+    ['griffin_sphinx', 'gs', [
+      'Field Griffin', 'Bronze Sphinx', 'Tide Griffin', 'Cedar Guard', 'Pyre Lionbird',
+      'Frost Sphinx', 'Royal Griffin', 'Nebula Sphinx', 'Sovereign Aegis'
+    ], [
+      ['#fde68a', '#b45309', '#4ade80'], ['#d97706', '#78350f', '#38bdf8'], ['#38bdf8', '#075985', '#fef08a'],
+      ['#15803d', '#92400e', '#facc15'], ['#ef4444', '#b45309', '#fef08a'], ['#e0f2fe', '#0284c7', '#7dd3fc'],
+      ['#facc15', '#4c1d95', '#fef9c3'], ['#6366f1', '#1e1b4b', '#f472b6'], ['#fef08a', '#0f172a', '#2dd4bf']
+    ], 'glide'],
+
+    ['deer_stag', 'ds', [
+      'Clover Fawn', 'Bark Buck', 'Coral Stag', 'Grove Elk', 'Ember Hart',
+      'Glacier Caribou', 'Sakura Stag', 'Solaris Elk', 'Astral Monarch'
+    ], [
+      ['#d97706', '#fef3c7', '#4ade80'], ['#92400e', '#78350f', '#a3e635'], ['#fb7185', '#fff1f2', '#22d3ee'],
+      ['#16a34a', '#14532d', '#fde047'], ['#ea580c', '#7c2d12', '#facc15'], ['#e0f2fe', '#38bdf8', '#0284c7'],
+      ['#f9a8d4', '#fff1f2', '#fbbf24'], ['#fbbf24', '#fef3c7', '#f97316'], ['#99f6e4', '#312e81', '#fde047']
+    ], 'hop'],
+
+    ['moth_fairy', 'mf', [
+      'Pollen Moth', 'Dew Pixie', 'Pearl Luna', 'Emerald Fairy', 'Ember Silk',
+      'Frost Monarch', 'Dusk Mothra', 'Aurora Sylph', 'Hyperion Luna'
+    ], [
+      ['#fef08a', '#f59e0b', '#86efac'], ['#bae6fd', '#38bdf8', '#f472b6'], ['#f8fafc', '#22d3ee', '#fbbf24'],
+      ['#4ade80', '#065f46', '#fde047'], ['#fb923c', '#991b1b', '#fef08a'], ['#e0f2fe', '#0ea5e9', '#a5b4fc'],
+      ['#8b5cf6', '#312e81', '#f472b6'], ['#2dd4bf', '#a855f7', '#fef08a'], ['#fef08a', '#2dd4bf', '#ec4899']
+    ], 'flap'],
+
+    ['celestial_seraph', 'cs', [
+      'Spark Cherub', 'Tide Halo', 'Dawn Sprite', 'Elder Sylph', 'Solar Archon',
+      'Frost Seraph', 'Eclipse Angel', 'Genesis Zero', 'Omega Empress'
+    ], [
+      ['#fef9c3', '#38bdf8', '#facc15'], ['#67e8f9', '#0e7490', '#f8fafc'], ['#fda4af', '#fef3c7', '#f59e0b'],
+      ['#34d399', '#065f46', '#fef08a'], ['#fbbf24', '#b45309', '#fff7ed'], ['#e0f2fe', '#38bdf8', '#6366f1'],
+      ['#1e1b4b', '#ec4899', '#38bdf8'], ['#2dd4bf', '#0f172a', '#fde047'], ['#14b8a6', '#f472b6', '#fef08a']
+    ], 'float'],
+  ];
+
+  // Rarity tier progression across the 9 species in each family
+  const INDEX_RARITIES = ['common', 'common', 'uncommon', 'uncommon', 'rare', 'epic', 'legendary', 'mythical', 'secret'];
+  const INDEX_BASE_LEVELS = [1, 6, 15, 24, 38, 54, 70, 86, 100];
+  const INDEX_INCOMES = [15, 120, 1800, 25000, 450000, 12000000, 450000000, 25000000000, 2500000000000];
+  const INDEX_VALUES = [250, 2200, 32000, 450000, 8500000, 240000000, 9500000000, 550000000000, 50000000000000];
+  const TEXTURES = ['fur', 'scales', 'feathers', 'crystal', 'stone', 'nebula'];
+
+  const CREATURES = [];
+  SPECIES_TABLE.forEach(function (row, famIdx) {
+    var family = row[0], prefix = row[1], names = row[2], pals = row[3], anim = row[4];
+    for (var i = 0; i < 9; i++) {
+      var rar = INDEX_RARITIES[i];
+      var tex = (family === 'bird_raptor' || family === 'griffin_sphinx') ? 'feathers'
+        : (family === 'dragon_wyvern' || family === 'serpent_eel' || family === 'turtle_beetle') ? 'scales'
+        : (family === 'golem_titan') ? 'stone'
+        : (family === 'celestial_seraph' || i >= 7) ? 'nebula'
+        : (family === 'jelly_aqua' || i === 5) ? 'crystal'
+        : 'fur';
+      var zone = getZoneForEggLevel(INDEX_BASE_LEVELS[i]);
+      CREATURES.push({
+        id: prefix + '_' + (i + 1),
+        name: names[i],
+        rarity: rar,
+        family: family,
+        zoneId: zone.id,
+        baseLevel: INDEX_BASE_LEVELS[i] + (famIdx % 4),
+        income: Math.round(INDEX_INCOMES[i] * (1 + (famIdx % 4) * 0.12)),
+        value: Math.round(INDEX_VALUES[i] * (1 + (famIdx % 4) * 0.1)),
+        primary: pals[i][0],
+        secondary: pals[i][1],
+        accent: pals[i][2],
+        texture: tex,
+        scale: 0.92 + i * 0.085,
+        anim: anim,
+      });
+    }
+  });
+
+  // 100 Unique Curated Egg Levels (Lv.1 → Lv.100) across 6 Zones!
+  // Plus expandable formula beyond Level 100 (createInfiniteEgg(level))
+  const EGG_ADJECTIVES = [
+    'Meadow', 'Pebble', 'return ZONES[i];
     }
     return ZONES[0];
   }
