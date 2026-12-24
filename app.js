@@ -553,6 +553,561 @@
         break;
       case 'race_finished':
         SFX.stealSuccess();
+        showToast('🏁 ' + msg.playerName + ' finished #' + (function () {
+  'use strict';
+
+  var C = window.GameCatalog;
+  var M = window.GameModels;
+  var SFX = window.SoundFX;
+  var CG = window.CrazyBridge;
+
+  // Persistent local identity token so player progress saves across Render/CrazyGames sessions
+  var STORAGE_TOKEN = 'hs_account_token_v1';
+  var STORAGE_NAME = 'hs_player_name_v1';
+
+  var state = {
+    connected: false,
+    inRoom: false,
+    ws: null,
+    token: localStorage.getItem(STORAGE_TOKEN) || '',
+    playerId: null,
+    baseIndex: 0,
+    roomCode: '',
+    profile: null,
+    snapshot: null,
+    localPos: { x: 0, y: 0, z: 292, rotY: Math.PI },
+    velX: 0,
+    velZ: 0,
+    velY: 0,
+    onGround: true,
+    landTimer: 0,
+    hitUntil: 0,
+    recoverUntil: 0,
+    localAnim: 'idle',
+    localSpeed: 0,
+    camYaw: 0,
+    camPitch: 0.42,
+    camDist: 16.5,
+    keys: {},
+    joyVec: { x: 0, y: 0 },
+    carrying: null,
+    stunnedUntil: 0,
+    activeModal: null,
+    shopFilter: 'meadow',
+    lbMode: 'cash',
+    indexFilter: 'all',
+    contextAction: null,
+    lastMoveSent: 0,
+    lastFrame: performance.now(),
+    alertTimer: null,
+  };
+
+  // Three.js scene objects
+  var renderer, scene, camera, envRefs;
+  var baseStructures = [];
+  var avatarMeshes = {}; // playerId -> { group, targetX, targetY, targetZ, targetRotY, anim, carryingId, stunned }
+  var eggLabels = {};    // eggUid -> { sprite, lastText }
+  var burstParticles = [];
+  var monsterMeshes = {}; // nestId -> { group, nestGroup, eggMesh, droppedMesh, tx, tz, rotY, st }
+  var wildMonstersState = [];
+
+  // DOM helpers
+  function $(id) { return document.getElementById(id); }
+
+  function showToast(text, level) {
+    var box = $('toast-container');
+    if (!box) return;
+    var el = document.createElement('div');
+    el.className = 'toast ' + (level || 'info');
+    el.textContent = text;
+    box.appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.3s';
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 320);
+    }, 3400);
+  }
+
+  function showAlert(text, ms) {
+    var banner = $('alert-banner');
+    if (!banner) return;
+    banner.textContent = text;
+    banner.classList.add('show');
+    if (state.alertTimer) clearTimeout(state.alertTimer);
+    state.alertTimer = setTimeout(function () {
+      banner.classList.remove('show');
+    }, ms || 5000);
+  }
+
+  function setLobbyStatus(text, isError) {
+    var el = $('lobby-status');
+    if (!el) return;
+    el.textContent = text;
+    el.className = isError ? 'status-msg error' : 'status-msg';
+  }
+
+  function initThree() {
+    var canvas = $('game-canvas');
+    if (!window.THREE) {
+      setLobbyStatus('Three.js failed to load. Please check your internet connection.', true);
+      return false;
+    }
+
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    scene = new THREE.Scene();
+
+    camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.4, 650);
+
+    // Balanced daylight lighting optimized for mid-range Android GPUs
+    var hemi = new THREE.HemisphereLight('#f0f9ff', '#166534', 0.95);
+    scene.add(hemi);
+
+    var sun = new THREE.DirectionalLight('#fffbeb', 1.15);
+    window._hsSun = sun;
+    scene.add(sun.target);
+    sun.position.set(45, 72, 38);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = 190;
+    var d = 75;
+    sun.shadow.camera.left = -d;
+    sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d;
+    sun.shadow.camera.bottom = -d;
+    scene.add(sun);
+
+    envRefs = M.buildWorldEnvironment(scene);
+    applyGfxSettings(loadGfxSettings());
+
+    for (var i = 0; i < C.WORLD.baseCount; i++) {
+      var bs = M.createBaseStructure(i);
+      scene.add(bs);
+      baseStructures.push(bs);
+    }
+
+    // Grand 10-Minute Secret Egg Event Beacon (visible across the entire map!)
+    var secEggDef = C.getEggById('egg_lv_100') || C.EGGS[C.EGGS.length - 1];
+    var secGroup = new THREE.Group();
+    secGroup.visible = false;
+    var secEggMesh = M.createEggMesh(secEggDef, 2.65);
+    secEggMesh.position.y = 2.4;
+    secGroup.add(secEggMesh);
+    var secHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(4.2, 0.28, 12, 36),
+      new THREE.MeshBasicMaterial({ color: '#fde047' })
+    );
+    secHalo.rotation.x = Math.PI / 2;
+    secHalo.position.y = 0.3;
+    secGroup.add(secHalo);
+    var secCrown = new THREE.Mesh(
+      new THREE.TorusGeometry(2.6, 0.22, 10, 28),
+      new THREE.MeshBasicMaterial({ color: '#fbbf24' })
+    );
+    secCrown.rotation.x = Math.PI / 2;
+    secCrown.position.y = 6.2;
+    secGroup.add(secCrown);
+    var secBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.4, 3.2, 180, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: '#f472b6', transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false })
+    );
+    secBeam.position.y = 90;
+    secGroup.add(secBeam);
+    var secLbl = M.makeEggSprite('🌟 SECRET EGG! [E]', 'rgba(131,24,67,0.95)', '#fef08a');
+    secLbl.position.y = 7.4;
+    secLbl.scale.set(5.2, 1.35, 1);
+    secGroup.add(secLbl);
+    scene.add(secGroup);
+    state.secretEggGroup = secGroup;
+    state.secretEggHalo = secHalo;
+    state.secretEggMesh = secEggMesh;
+    state.secretEggBeam = secBeam;
+    state.secretEggCrown = secCrown;
+
+    // Authentic Roblox Steal-an-Egg painted "SAFE ZONE" ground strip & glowing boundary line
+    var szCvs = document.createElement('canvas');
+    szCvs.width = 1024;
+    szCvs.height = 192;
+    var szCtx = szCvs.getContext('2d');
+    szCtx.fillStyle = 'rgba(22, 163, 74, 0.18)';
+    szCtx.fillRect(0, 0, 1024, 192);
+    szCtx.fillStyle = '#4ade80';
+    szCtx.fillRect(0, 0, 1024, 22);
+    szCtx.fillRect(0, 170, 1024, 22);
+    szCtx.font = '900 108px system-ui, sans-serif';
+    szCtx.textAlign = 'center';
+    szCtx.textBaseline = 'middle';
+    szCtx.lineWidth = 14;
+    szCtx.strokeStyle = 'rgba(5, 46, 22, 0.9)';
+    szCtx.strokeText('SAFE ZONE', 512, 98);
+    szCtx.fillStyle = '#dcfce7';
+    szCtx.fillText('SAFE ZONE', 512, 98);
+    var szTex = new THREE.CanvasTexture(szCvs);
+    var szStrip = new THREE.Mesh(
+      new THREE.PlaneGeometry(34, 6.4),
+      new THREE.MeshBasicMaterial({ map: szTex, transparent: true, depthWrite: false })
+    );
+    szStrip.rotation.x = -Math.PI / 2;
+    szStrip.position.set(0, 0.16, (C.WORLD.safeLineZ || 205) + 3.4);
+    scene.add(szStrip);
+    var szGlowLine = new THREE.Mesh(
+      new THREE.BoxGeometry(190, 0.18, 0.65),
+      new THREE.MeshBasicMaterial({ color: '#4ade80' })
+    );
+    szGlowLine.position.set(0, 0.12, (C.WORLD.safeLineZ || 205));
+    scene.add(szGlowLine);
+
+    // Build 12 live Monster-Guarded Wild Egg Nests on the outer danger ring!
+    C.WILD_NESTS.forEach(function (nest) {
+      var mDef = C.getMonsterById(nest.monsterId);
+      var eggDef = C.getEggById(nest.eggId);
+      var zone = C.getZoneById(nest.zoneId);
+
+      var nestGroup = new THREE.Group();
+      nestGroup.position.set(nest.x, 0, nest.z);
+      var dangerRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.2, 3.1, 24),
+        new THREE.MeshBasicMaterial({ color: zone.color, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      );
+      dangerRing.rotation.x = -Math.PI / 2;
+      dangerRing.position.y = 0.08;
+      var ped = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5, 1.8, 0.5, 16),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.6 })
+      );
+      ped.position.y = 0.25;
+      nestGroup.add(dangerRing, ped);
+
+      var eggMesh = new THREE.Group();
+      var eggNodes = [];
+      var centerEgg = M.createEggMesh(eggDef, 1.12);
+      centerEgg.position.y = 0.55;
+      centerEgg.userData.eggId = eggDef.id;
+      centerEgg.userData.eggLv = eggDef.level;
+      centerEgg.userData.sizeTag = ''; centerEgg.userData.eggScale = 1.12;
+      var lbl = M.makeEggSprite('Lv.' + eggDef.level + ' (Pick Egg!)', 'rgba(127,29,29,0.9)', '#fde047');
+      lbl.position.y = 3.15;
+      centerEgg.add(lbl);
+      eggMesh.add(centerEgg);
+      eggNodes.push(centerEgg);
+
+      var clusterOffsets = [
+        { x: -4.4, z:  2.5, sc: 0.78, dLv: -2, tag: '' },
+        { x:  4.4, z:  2.4, sc: 1.02, dLv: -1, tag: '' },
+        { x: -4.8, z: -2.3, sc: 1.26, dLv:  1, tag: 'BIG ' },
+        { x:  4.8, z: -2.2, sc: 1.52, dLv:  2, tag: 'GIANT ' },
+      ];
+      clusterOffsets.forEach(function (co) {
+        var cLv = Math.max(1, Math.min(100, eggDef.level + co.dLv));
+        var cDef = C.getEggById('egg_lv_' + cLv) || eggDef;
+        var ce = M.createEggMesh(cDef, co.sc);
+        ce.position.set(co.x, 0.42, co.z);
+        ce.userData.eggId = cDef.id;
+        ce.userData.eggLv = cDef.level;
+        ce.userData.sizeTag = co.tag; ce.userData.eggScale = co.sc;
+        var cWkg = C.getEggWeightKg ? C.getEggWeightKg(cDef, co.sc) : Number((co.sc * 2.5).toFixed(1)); var cLbl = M.makeEggSprite(co.tag + 'Lv.' + cDef.level + ' (' + cWkg + ' kg)', co.tag ? 'rgba(180,83,9,0.92)' : 'rgba(15,23,42,0.82)', co.tag ? '#fef08a' : '#e2e8f0');
+        cLbl.position.y = 2.0 + co.sc * 0.75;
+        ce.add(cLbl);
+        eggMesh.add(ce);
+        eggNodes.push(ce);
+      });
+
+      eggMesh.userData.eggNodes = eggNodes;
+      eggMesh.userData.labelSprite = lbl;
+      eggMesh.userData.eggLv = eggDef.level;
+      nestGroup.add(eggMesh);
+      if (M.createMinSpeedSign && C.getMinSpeedForMonster) {
+        var minSpdNum = C.getMinSpeedForMonster(mDef);
+        var minSign = M.createMinSpeedSign(C.formatCompact(minSpdNum), zone ? zone.color : '#facc15');
+        var signSide = nest.x < 0 ? 7.2 : -7.2;
+        minSign.position.set(signSide, 0, 4.6);
+        minSign.rotation.y = nest.x < 0 ? 0.22 : -0.22;
+        nestGroup.add(minSign);
+      }
+      scene.add(nestGroup);
+
+      // Dropped egg visual (hidden unless knocked out of player's hands!)
+      var droppedMesh = M.createEggMesh(eggDef, 0.9);
+      droppedMesh.visible = false;
+      var dLbl = M.makeEggSprite('DROPPED! [E]', 'rgba(154,52,18,0.95)', '#fef08a');
+      dLbl.position.y = 2.4;
+      droppedMesh.add(dLbl);
+      scene.add(droppedMesh);
+
+      var mGroup = M.createMonsterMesh(mDef);
+      mGroup.scale.setScalar(1.25);
+      mGroup.position.set(nest.x + 2.8, 0, nest.z + 2.6);
+
+      var zzzSprite = M.makeEggSprite('💤 Zzz...', 'rgba(15,23,42,0.78)', '#7dd3fc');
+      zzzSprite.position.y = 4.6;
+      zzzSprite.scale.set(3.2, 0.95, 1);
+      mGroup.add(zzzSprite);
+
+      var alertSprite = M.makeEggSprite('❗ AWAKE!', 'rgba(185,28,28,0.95)', '#fde047');
+      alertSprite.position.y = 5.2;
+      alertSprite.scale.set(3.5, 1.0, 1);
+      alertSprite.visible = false;
+      mGroup.add(alertSprite);
+
+      scene.add(mGroup);
+
+      monsterMeshes[nest.id] = {
+        group: mGroup, nestGroup: nestGroup, eggMesh: eggMesh, droppedMesh: droppedMesh,
+        zzzSprite: zzzSprite, alertSprite: alertSprite,
+        tx: nest.x + 2.8, tz: nest.z + 2.6, rotY: 0, st: 'sleep', dropped: null, phase: Math.random() * 6,
+      };
+    });
+
+    window.addEventListener('resize', function () {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    return true;
+  }
+
+  function spawnBurst(x, y, z, color, count) {
+    count = Math.max(1, Math.round((count || 6) * (state.gfxParticleScale || 1)));
+    var mat = new THREE.MeshBasicMaterial({ color: color || '#fde047' });
+    var geo = new THREE.OctahedronGeometry(0.24, 0);
+    for (var i = 0; i < (count || 18); i++) {
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      var a = Math.random() * Math.PI * 2;
+      var spd = 3 + Math.random() * 6;
+      scene.add(mesh);
+      burstParticles.push({
+        mesh: mesh,
+        vx: Math.cos(a) * spd,
+        vy: 5 + Math.random() * 7,
+        vz: Math.sin(a) * spd,
+        life: 1.0,
+      });
+    }
+  }
+
+
+  // Automatic HTTPS Realtime Fallback when WebSocket (/ws) is blocked (code 1006)
+  function startHttpFallback(onOpenAction) {
+    var base = ((window.GAME_CONFIG && window.GAME_CONFIG.BACKEND_URL) || location.origin).replace(/\/+$/, '');
+    setLobbyStatus('Switching to HTTPS Live Sync...');
+    fetch(base + '/api/rt/open', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        var cid = d.cid;
+        var outbox = [];
+        var pollTimer = null;
+        var closed = false;
+        var fakeWs = {
+          readyState: 1,
+          isHttpFallback: true,
+          send: function (str) {
+            if (closed) return;
+            outbox.push(str);
+          },
+          close: function () {
+            closed = true;
+            this.readyState = 3;
+            if (pollTimer) clearInterval(pollTimer);
+          }
+        };
+        function flushAndPoll() {
+          if (closed) return;
+          if (outbox.length) {
+            var batch = outbox.splice(0, outbox.length);
+            fetch(base + '/api/rt/send', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ cid: cid, msgs: batch }),
+            })
+              .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+              .then(function (res) {
+                (res.msgs || []).forEach(function (m) {
+                  try { handleServerMessage(JSON.parse(m)); } catch (_e) {}
+                });
+              })
+              .catch(function () {});
+          } else {
+            fetch(base + '/api/rt/poll?cid=' + encodeURIComponent(cid), { cache: 'no-store' })
+              .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+              .then(function (res) {
+                (res.msgs || []).forEach(function (m) {
+                  try { handleServerMessage(JSON.parse(m)); } catch (_e) {}
+                });
+              })
+              .catch(function () {});
+          }
+        }
+        state.ws = fakeWs;
+        state.connected = true;
+        state.usingHttpFallback = true;
+        pollTimer = setInterval(flushAndPoll, 120);
+        setLobbyStatus('Connected via HTTPS Live Sync!');
+        showToast('🟢 Connected via HTTPS Live Sync!', 'success');
+        if (onOpenAction) onOpenAction();
+        setTimeout(flushAndPoll, 40);
+      })
+      .catch(function (e) {
+        setLobbyStatus('Server unreachable (' + (e && e.message ? e.message : 'offline') + '). Tap retry.', true);
+      });
+  }
+
+  // WebSocket Networking
+  function connectWebSocket(onOpenAction) {
+    var wsUrl = window.GAME_CONFIG.getWsUrl();
+    setLobbyStatus('Connecting to ' + wsUrl + ' ...');
+
+    if (state.ws && (state.ws.readyState === 0 || state.ws.readyState === 1)) {
+      if (onOpenAction) onOpenAction();
+      return;
+    }
+
+    var ws;
+    try {
+      var WSImpl = window.LocalPreviewWS || WebSocket;
+      ws = new WSImpl(wsUrl);
+    } catch (err) {
+      setLobbyStatus('WebSocket error: ' + err.message, true);
+      return;
+    }
+    state.ws = ws;
+
+    ws.onopen = function () {
+      state.connected = true;
+      setLobbyStatus('Connected! Pick a room to play.');
+      if (onOpenAction) onOpenAction();
+    };
+
+    ws.onmessage = function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (_e) { return; }
+      handleServerMessage(msg);
+    };
+
+    ws.onclose = function (ev) {
+      state.connected = false;
+      if (state.inRoom) {
+        setLobbyStatus('Disconnected — trying to reconnect...', true);
+        showToast('Connection lost. Reconnecting...', 'warn');
+        setTimeout(function () {
+          if (state.inRoom && !state.connected) {
+            connectWebSocket(function () {
+              send({
+                type: 'join_room',
+                roomCode: state.roomCode,
+                token: state.token,
+                displayName: getChosenName(),
+                platform: CG.getPlatform(),
+              });
+            });
+          }
+        }, 2500);
+      } else {
+        if (location.protocol === 'file:') {
+          setLobbyStatus('Opened as local file (no server). Use hatch-and-snatch-preview.html or host on Render.', true);
+        } else if (!state.usingHttpFallback && !window.LocalPreviewWS) {
+          startHttpFallback(onOpenAction);
+        } else {
+          var curUrl = (window.GAME_CONFIG && window.GAME_CONFIG.BACKEND_URL) || location.origin;
+          setLobbyStatus('Server unreachable at ' + curUrl + '. Tap Online Multiplayer to retry.', true);
+        }
+      }
+    };
+
+    ws.onerror = function () {
+      setLobbyStatus('Could not reach multiplayer server.', true);
+    };
+  }
+
+  function send(obj) {
+    if (state.ws && state.ws.readyState === 1) {
+      state.ws.send(JSON.stringify(obj));
+    }
+  }
+
+  function getChosenName() {
+    var input = $('player-name');
+    var v = (input ? input.value : '').trim();
+    if (v.length >= 2) {
+      localStorage.setItem(STORAGE_NAME, v);
+      return v;
+    }
+    return localStorage.getItem(STORAGE_NAME) || ('Player' + Math.floor(100 + Math.random() * 899));
+  }
+
+  function handleServerMessage(msg) {
+    switch (msg.type) {
+      case 'welcome':
+        setLobbyStatus('Ready! Shared multiplayer world online.');
+        break;
+      case 'joined':
+        state.inRoom = true;
+        state.roomCode = msg.roomCode;
+        state.playerId = msg.playerId;
+        state.baseIndex = msg.baseIndex;
+        if (msg.token) {
+          state.token = msg.token;
+          localStorage.setItem(STORAGE_TOKEN, msg.token);
+        }
+        var spawn = C.localToWorld(msg.baseIndex, 0, 11.5);
+        var bt = C.getBaseTransform(msg.baseIndex);
+        state.localPos.x = spawn.x;
+        state.localPos.y = 0;
+        state.localPos.z = spawn.z;
+        state.localPos.rotY = bt.rotY;
+        state.camYaw = bt.rotY;
+
+        $('lobby-overlay').style.display = 'none';
+        $('hud').classList.remove('hidden');
+        $('hud-room-code').textContent = state.roomCode;
+        CG.gameplayStart();
+        showToast('Joined room ' + state.roomCode + '! Base #' + (msg.baseIndex + 1), 'success');
+        SFX.buy();
+        break;
+      case 'join_error':
+        setLobbyStatus(msg.message || 'Could not join room.', true);
+        SFX.error();
+        break;
+      case 'profile':
+        state.profile = msg;
+        if (msg.token) {
+          state.token = msg.token;
+          localStorage.setItem(STORAGE_TOKEN, msg.token);
+        }
+        updateHudFromProfile();
+        if (state.activeModal) renderActiveModal();
+        break;
+      case 'snapshot':
+        state.snapshot = msg;
+        if (msg.secretEvent) state.secretEvent = msg.secretEvent;
+        syncWorldFromSnapshot(msg);
+        break;
+      case 'poses':
+        applyPoses(msg.p || [], msg.m || []);
+        break;
+      case 'level_up':
+        // Keep cash reward & particles silently — no Level text clutter!
+        spawnBurst(state.localPos.x, 2.5, state.localPos.z, '#c084fc', 18);
+        break;
+      case 'speed_level_up':
+        SFX.buy();
+        var bigSpdTxt = C.formatCompact(Math.floor(getCurrentLiveSpeed()));
+        showToast('⚡ Speed: ' + bigSpdTxt + (msg.trailUnlocked ? ' • ' + msg.trailUnlocked + '!' : ''), 'success');
+        if (msg.trailColor) spawnBurst(state.localPos.x, 1.5, state.localPos.z, msg.trailColor, 18);
+        break;
+      case 'race_started':
+        SFX.alarm();
+        showAlert(msg.message || '🏁 Sprint Race Started!', 5500);
+        break;
+      case 'race_finished':
+        SFX.stealSuccess();
         showToast('🏁 ' + msg.playerName + ' finished #' + msg.place + '! +' + msg.speedReward + ' Speed XP, +$' + msg.cashReward, 'success');
         break;
       case 'wild_egg_grabbed':
