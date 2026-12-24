@@ -1,0 +1,14 @@
+{
+  "name": "hatch-and-snatch",
+  "version": "1.0.0",
+  "description": "3D Multiplayer Egg Game (Flat single-folder layout for Render & tablet GitHub uploads)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test:syntax": "node --check server.js && node --check ws.js && node --check game.js && node --check db.js && node --check catalog.js && node --check app.js && node --check models.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
