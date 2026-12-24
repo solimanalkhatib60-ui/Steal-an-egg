@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,8 +38,8 @@
         </select>
       </div>
 
-      <details style="margin-top:10px;">
-        <summary style="cursor:pointer;font-size:12px;color:#cbd5e1;font-weight:700;text-align:center;list-style:none;">Private Room / Friends (Optional)</summary>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.14);">
+        <div style="font-size:12px;color:#e2e8f0;font-weight:800;text-align:center;letter-spacing:0.3px;">👥 Private Room / Friends</div>
         <div class="lobby-row" style="margin-top:8px;">
           <button id="btn-create-room" class="btn btn-dark" style="flex:1;">Create Private Room</button>
           <button id="btn-fullscreen-lobby" class="btn btn-dark" style="flex:0.7;">Fullscreen</button>
@@ -47,7 +48,7 @@
           <input id="join-code-input" type="text" maxlength="6" placeholder="6-CHAR CODE" style="text-transform:uppercase;text-align:center;letter-spacing:2px;" />
           <button id="btn-join-room" class="btn btn-success">Join</button>
         </div>
-      </details>
+      </div>
 
       <div id="lobby-status" class="status-msg">Connecting to game server...</div>
     </div>
@@ -168,3 +169,4 @@
   <script src="./app.js" defer></script>
 </body>
 </html>
+```
