@@ -129,6 +129,7 @@
     scene.add(sun);
 
     envRefs = M.buildWorldEnvironment(scene);
+    applyGfxSettings(loadGfxSettings());
 
     for (var i = 0; i < C.WORLD.baseCount; i++) {
       var bs = M.createBaseStructure(i);
@@ -255,7 +256,7 @@
         ce.userData.eggId = cDef.id;
         ce.userData.eggLv = cDef.level;
         ce.userData.sizeTag = co.tag; ce.userData.eggScale = co.sc;
-        var cLbl = M.makeEggSprite(co.tag + 'Lv.' + cDef.level, co.tag ? 'rgba(180,83,9,0.92)' : 'rgba(15,23,42,0.82)', co.tag ? '#fef08a' : '#e2e8f0');
+        var cWkg = C.getEggWeightKg ? C.getEggWeightKg(cDef, co.sc) : Number((co.sc * 2.5).toFixed(1)); var cLbl = M.makeEggSprite(co.tag + 'Lv.' + cDef.level + ' (' + cWkg + ' kg)', co.tag ? 'rgba(180,83,9,0.92)' : 'rgba(15,23,42,0.82)', co.tag ? '#fef08a' : '#e2e8f0');
         cLbl.position.y = 2.0 + co.sc * 0.75;
         ce.add(cLbl);
         eggMesh.add(ce);
@@ -318,6 +319,7 @@
   }
 
   function spawnBurst(x, y, z, color, count) {
+    count = Math.max(1, Math.round((count || 6) * (state.gfxParticleScale || 1)));
     var mat = new THREE.MeshBasicMaterial({ color: color || '#fde047' });
     var geo = new THREE.OctahedronGeometry(0.24, 0);
     for (var i = 0; i < (count || 18); i++) {
@@ -387,7 +389,12 @@
           }
         }, 2500);
       } else {
-        setLobbyStatus('Server offline. Tap a play button to retry.', true);
+        var curUrl = (window.GAME_CONFIG && window.GAME_CONFIG.BACKEND_URL) || location.origin;
+        if (location.protocol === 'file:') {
+          setLobbyStatus('Opened as local file (no server). Use hatch-and-snatch-preview.html or host hatch-and-snatch-full.zip on Render.', true);
+        } else {
+          setLobbyStatus('Server unreachable or waking up (' + curUrl + '). On Render Free, wait ~30s and tap Online Multiplayer to retry.', true);
+        }
       }
     };
 
@@ -490,23 +497,33 @@
         break;
       case 'monster_attack':
         SFX.catchHit();
+        var maX = msg.targetX != null ? msg.targetX : state.localPos.x;
+        var maY = msg.targetY != null ? msg.targetY : state.localPos.y;
+        var maZ = msg.targetZ != null ? msg.targetZ : state.localPos.z;
+        spawnBurst(maX, maY + 1.4, maZ, '#fb7185', 30);
         if (msg.targetId === state.playerId) {
           state.velX = msg.kx || 0;
           state.velZ = msg.kz || 0;
-          state.velY = msg.ky || 26.0;
+          state.velY = msg.ky || 14.5;
           state.onGround = false;
           state.isMonsterLaunch = true;
-          state.hitUntil = Date.now() + 2600;
-          state.recoverUntil = Date.now() + 2100;
-          state.stunnedUntil = Date.now() + 1750;
+          state.hitUntil = Date.now() + 1000;
+          state.knockdownUntil = Date.now() + 2050;
+          state.recoverUntil = Date.now() + 2750;
+          state.stunnedUntil = Date.now() + 2600;
           state.carrying = null;
-          showAlert('🚀 ' + msg.monsterName.toUpperCase() + ' SENT YOU FLYING!', 3800);
+          showAlert('💥 ' + msg.monsterName.toUpperCase() + ' FLUNG YOU BACK TO BASE!', 3800);
         } else {
-          showToast('🚀 ' + msg.monsterName + ' launched ' + msg.targetName + ' into the sky!', 'warn');
+          showToast('💥 ' + msg.monsterName + ' flung ' + msg.targetName + ' back toward base!', 'warn');
         }
-        spawnBurst(state.localPos.x, 1.6, state.localPos.z, '#fb7185', 30);
         break;
       case 'player_hit':
+        if (msg.attackerId === state.playerId) {
+          state.slapAnimUntil = Date.now() + 380;
+        } else if (msg.attackerId && avatarMeshes[msg.attackerId]) {
+          avatarMeshes[msg.attackerId].slapUntil = Date.now() + 380;
+          avatarMeshes[msg.attackerId].anim = 'slap';
+        }
         if (msg.hit) {
           SFX.catchHit();
           spawnBurst(msg.x != null ? msg.x : state.localPos.x, 1.6, msg.z != null ? msg.z : state.localPos.z, '#fde047', 16);
@@ -516,9 +533,10 @@
             state.velY = msg.ky || 8.8;
             state.onGround = false;
             state.isMonsterLaunch = false;
-            state.hitUntil = Date.now() + 550;
-            state.recoverUntil = Date.now() + 750;
-            state.stunnedUntil = Date.now() + 720;
+            state.hitUntil = Date.now() + 450;
+            state.knockdownUntil = Date.now() + 820;
+            state.recoverUntil = Date.now() + 1200;
+            state.stunnedUntil = Date.now() + 1150;
             if (msg.droppedEgg) state.carrying = null;
             showToast('👋 ' + msg.attackerName + ' slapped you!' + (msg.droppedEgg ? ' Egg dropped!' : ''), 'warn');
           } else if (msg.attackerId === state.playerId) {
@@ -1313,6 +1331,282 @@
     }
   }
 
+
+  // ===================== GRAPHICS SETTINGS SYSTEM =====================
+  var GFX_PRESET_ORDER = ['low', 'medium', 'high', 'ultra', 'extreme'];
+  var GFX_PRESETS = {
+    low:     { label: 'Low',     texture: 'low',    shadow: 'off',   lighting: 'low',    viewDist: 'near',     detail: 'low',    water: 'low',    reflect: 'off',    aa: 'off', particles: 'low',    grass: 'low',    envFx: 'off',   anim: 'low',    pixelRatio: 0.75, far: 280,  fogNear: 75,  fogFar: 220,  shadowSize: 0,    exposure: 0.98, pScale: 0.25 },
+    medium:  { label: 'Medium',  texture: 'medium', shadow: 'low',   lighting: 'medium', viewDist: 'medium',   detail: 'medium', water: 'medium', reflect: 'low',    aa: 'off', particles: 'medium', grass: 'medium', envFx: 'low',   anim: 'medium', pixelRatio: 1.0,  far: 440,  fogNear: 120, fogFar: 360,  shadowSize: 512,  exposure: 1.04, pScale: 0.55 },
+    high:    { label: 'High',    texture: 'high',   shadow: 'high',  lighting: 'high',   viewDist: 'far',      detail: 'high',   water: 'high',   reflect: 'medium', aa: 'on',  particles: 'high',   grass: 'high',   envFx: 'high',  anim: 'high',   pixelRatio: 1.5,  far: 650,  fogNear: 165, fogFar: 560,  shadowSize: 1024, exposure: 1.10, pScale: 1.0  },
+    ultra:   { label: 'Ultra',   texture: 'ultra',  shadow: 'ultra', lighting: 'ultra',  viewDist: 'very_far', detail: 'ultra',  water: 'ultra',  reflect: 'high',   aa: 'on',  particles: 'ultra',  grass: 'ultra',  envFx: 'ultra', anim: 'ultra',  pixelRatio: 2.0,  far: 1100, fogNear: 240, fogFar: 940,  shadowSize: 2048, exposure: 1.14, pScale: 1.4  },
+    extreme: { label: 'Extreme', texture: 'ultra',  shadow: 'ultra', lighting: 'ultra',  viewDist: 'max',      detail: 'ultra',  water: 'ultra',  reflect: 'high',   aa: 'on',  particles: 'ultra',  grass: 'ultra',  envFx: 'ultra', anim: 'ultra',  pixelRatio: 2.5,  far: 1650, fogNear: 340, fogFar: 1450, shadowSize: 2048, exposure: 1.18, pScale: 1.8  },
+  };
+  var GFX_VIEW_FAR = { near: 280, medium: 440, far: 650, very_far: 1100, max: 1650 };
+  var GFX_SHADOW_SIZE = { off: 0, low: 512, medium: 512, high: 1024, ultra: 2048 };
+  var GFX_P_SCALE = { low: 0.25, medium: 0.55, high: 1.0, ultra: 1.4 };
+
+  function detectGfxPreset() {
+    var mem = navigator.deviceMemory || 4;
+    var cores = navigator.hardwareConcurrency || 4;
+    var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    if (isMobile && (mem <= 3 || cores <= 4)) return 'low';
+    if (isMobile || mem <= 4) return 'medium';
+    if (mem >= 8 && cores >= 8) return 'ultra';
+    return 'high';
+  }
+
+  function makeGfxFromPreset(presetKey, prev) {
+    var p = GFX_PRESETS[presetKey] || GFX_PRESETS.high;
+    return {
+      preset: presetKey,
+      texture: p.texture,
+      shadow: p.shadow,
+      lighting: p.lighting,
+      viewDist: p.viewDist,
+      detail: p.detail,
+      water: p.water,
+      reflect: p.reflect,
+      aa: p.aa,
+      particles: p.particles,
+      grass: p.grass,
+      envFx: p.envFx,
+      anim: p.anim,
+      showFps: prev ? !!prev.showFps : false,
+      fpsLimit: prev ? (parseInt(prev.fpsLimit, 10) || 0) : 0,
+      autoAdjust: prev ? (prev.autoAdjust !== false) : true,
+    };
+  }
+
+  function loadGfxSettings() {
+    try {
+      var raw = localStorage.getItem('hs_gfx_settings');
+      if (raw) {
+        var obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object') return obj;
+      }
+    } catch (e) {}
+    return makeGfxFromPreset(detectGfxPreset(), null);
+  }
+
+  function saveGfxSettings(gfx) {
+    try { localStorage.setItem('hs_gfx_settings', JSON.stringify(gfx)); } catch (e) {}
+  }
+
+  function applyGfxSettings(gfx) {
+    if (!gfx) gfx = loadGfxSettings();
+    state.gfx = gfx;
+    saveGfxSettings(gfx);
+    state.gfxParticleScale = GFX_P_SCALE[gfx.particles] || 1.0;
+
+    var badge = $('fps-badge');
+    if (badge) badge.classList.toggle('hidden', !gfx.showFps);
+
+    if (!renderer || !camera || !scene) return;
+    var preset = GFX_PRESETS[gfx.preset] || GFX_PRESETS.high;
+    var dprCap = gfx.aa === 'off' ? Math.min(1.0, preset.pixelRatio) : Math.min(window.devicePixelRatio || 1, preset.pixelRatio);
+    renderer.setPixelRatio(Math.max(0.65, dprCap));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    var shSize = GFX_SHADOW_SIZE[gfx.shadow] !== undefined ? GFX_SHADOW_SIZE[gfx.shadow] : 1024;
+    var wantShadows = shSize > 0;
+    renderer.shadowMap.enabled = wantShadows;
+    renderer.shadowMap.type = gfx.shadow === 'low' ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+    var sun = window._hsSun;
+    if (sun) {
+      sun.castShadow = wantShadows;
+      if (wantShadows && sun.shadow && sun.shadow.mapSize.width !== shSize) {
+        if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+        sun.shadow.mapSize.width = shSize;
+        sun.shadow.mapSize.height = shSize;
+      }
+    }
+
+    var farDist = GFX_VIEW_FAR[gfx.viewDist] || 650;
+    camera.far = farDist;
+    camera.updateProjectionMatrix();
+    if (scene.fog) {
+      scene.fog.near = Math.round(farDist * 0.22);
+      scene.fog.far = Math.round(farDist * 0.88);
+    }
+
+    var expMap = { low: 0.98, medium: 1.04, high: 1.10, ultra: 1.16 };
+    if (THREE.NoToneMapping !== undefined && renderer.toneMappingExposure !== undefined) {
+      renderer.toneMappingExposure = expMap[gfx.lighting] || 1.08;
+    }
+
+    // Toggle vegetation density cleanly without rebuilding world
+    var vegRatio = gfx.grass === 'low' ? 0.35 : gfx.grass === 'medium' ? 0.65 : 1.0;
+    if (scene && scene.children) {
+      var vIdx = 0;
+      scene.traverse(function (obj) {
+        if (obj.userData && obj.userData.isExtraVeg) {
+          vIdx++;
+          obj.visible = (vIdx % 10) < Math.round(vegRatio * 10);
+        }
+      });
+    }
+  }
+
+  // ===================== SINGLE-PLAYER SMART AI COMPETITORS =====================
+  var AI_DIFF_CFG = {
+    easy:   { label: 'Easy',   speedMult: 0.72, reactDelay: 2.2, cashRate: 0.7, stealChance: 0.35 },
+    normal: { label: 'Normal', speedMult: 1.00, reactDelay: 1.3, cashRate: 1.0, stealChance: 0.60 },
+    hard:   { label: 'Hard',   speedMult: 1.28, reactDelay: 0.8, cashRate: 1.5, stealChance: 0.82 },
+    expert: { label: 'Expert', speedMult: 1.58, reactDelay: 0.45, cashRate: 2.2, stealChance: 0.95 },
+  };
+  var AI_ROSTER = [
+    { id: 'ai_zaid',   name: 'Zaid [AI]',   color: '#f97316', personality: 'Aggressive' },
+    { id: 'ai_maya',   name: 'Maya [AI]',   color: '#ec4899', personality: 'Economic'   },
+    { id: 'ai_kareem', name: 'Kareem [AI]', color: '#06b6d4', personality: 'Explorer'   },
+    { id: 'ai_noor',   name: 'Noor [AI]',   color: '#a855f7', personality: 'Defensive'  },
+  ];
+
+  function initSoloAiCompetitors() {
+    if (!state.soloMode) { state.aiPlayers = []; return; }
+    var diffKey = state.aiDifficulty || 'normal';
+    var diff = AI_DIFF_CFG[diffKey] || AI_DIFF_CFG.normal;
+    var usedBases = {};
+    if (state.baseIndex >= 0) usedBases[state.baseIndex] = true;
+    var list = [];
+    for (var i = 0; i < AI_ROSTER.length; i++) {
+      var r = AI_ROSTER[i];
+      var bIdx = -1;
+      for (var bi = 0; bi < C.WORLD.baseCount; bi++) {
+        if (!usedBases[bi]) { bIdx = bi; usedBases[bi] = true; break; }
+      }
+      if (bIdx < 0) continue;
+      var slot = C.WORLD.baseSlots[bIdx];
+      list.push({
+        id: r.id,
+        name: r.name,
+        avatarColor: r.color,
+        personality: r.personality,
+        baseIndex: bIdx,
+        homeX: slot.x,
+        homeZ: slot.z,
+        x: slot.x,
+        y: 0,
+        z: slot.z + 2,
+        rotY: Math.PI,
+        anim: 'idle',
+        cash: 250 + i * 180,
+        incomePerSec: Math.round((25 + i * 15) * diff.cashRate),
+        speed: Math.round((16 + i * 3) * diff.speedMult),
+        carrying: null,
+        stunnedUntil: 0,
+        aiState: 'idle',
+        targetX: slot.x,
+        targetZ: slot.z - 80,
+        targetNestId: null,
+        timer: 0.8 + i * 0.6,
+        eggsCount: 0,
+        creatures: [],
+        placedEggs: [],
+        treadmillLevel: Math.min(3, i),
+        gateLocked: false,
+        baseScale: 1.2,
+      });
+    }
+    state.aiPlayers = list;
+    showToast('🤖 Solo Mode: 4 Smart AI Competitors (' + diff.label + ')', 'success');
+  }
+
+  function updateSoloAiCompetitors(dt, nowMs) {
+    if (!state.soloMode || !state.aiPlayers || !state.aiPlayers.length || !state.snapshot) return;
+    var diff = AI_DIFF_CFG[state.aiDifficulty || 'normal'] || AI_DIFF_CFG.normal;
+    var isNight = (Date.now() % 335000) >= 300000;
+
+    for (var i = 0; i < state.aiPlayers.length; i++) {
+      var ai = state.aiPlayers[i];
+      ai.cash += ai.incomePerSec * dt;
+      ai.timer -= dt;
+
+      if (nowMs < (ai.stunnedUntil || 0)) {
+        ai.anim = 'stunned';
+        continue;
+      }
+
+      if (isNight && ai.aiState !== 'return') {
+        ai.aiState = 'return';
+        ai.targetX = ai.homeX;
+        ai.targetZ = ai.homeZ;
+      }
+
+      if (ai.aiState === 'idle' && ai.timer <= 0) {
+        if (!isNight && Math.random() < diff.stealChance) {
+          // Pick a reachable wild nest (never teleport)
+          var nests = (state.snapshot && state.snapshot.wildNests) || [];
+          var pick = null;
+          if (nests.length) {
+            var maxIdx = ai.personality === 'Explorer' ? nests.length : Math.min(nests.length, 6);
+            var nIdx = Math.floor(Math.random() * Math.max(1, maxIdx));
+            pick = nests[nIdx];
+          }
+          if (pick) {
+            ai.aiState = 'to_nest';
+            ai.targetNestId = pick.id;
+            ai.targetX = pick.x + (Math.random() - 0.5) * 4;
+            ai.targetZ = pick.z + 2;
+          } else {
+            ai.aiState = 'train';
+            ai.timer = 2.5 + Math.random() * 2;
+          }
+        } else {
+          ai.aiState = 'train';
+          ai.timer = 2.5 + Math.random() * 2.5;
+        }
+      } else if (ai.aiState === 'train') {
+        ai.x += (ai.homeX - ai.x) * Math.min(1, dt * 3);
+        ai.z += (ai.homeZ + 3 - ai.z) * Math.min(1, dt * 3);
+        ai.anim = 'run';
+        ai.speed = Math.min(C.SPEED_CAP || 168, ai.speed + dt * 0.25 * diff.speedMult);
+        if (ai.timer <= 0) {
+          ai.aiState = 'idle';
+          ai.timer = diff.reactDelay;
+        }
+      } else if (ai.aiState === 'to_nest' || ai.aiState === 'return') {
+        var dx = ai.targetX - ai.x;
+        var dz = ai.targetZ - ai.z;
+        var dist = Math.hypot(dx, dz);
+        var moveSpd = (ai.carrying ? ai.speed * 0.78 : ai.speed) * 0.85;
+        if (dist > 2.2) {
+          var step = Math.min(dist, moveSpd * dt);
+          ai.x += (dx / dist) * step;
+          ai.z += (dz / dist) * step;
+          ai.rotY = Math.atan2(dx, dz);
+          ai.anim = ai.carrying ? 'carry' : 'run';
+        } else {
+          if (ai.aiState === 'to_nest') {
+            var eggPick = C.EGGS[Math.min(C.EGGS.length - 1, Math.floor(Math.random() * 12))];
+            ai.carrying = { eggId: eggPick.id, eggName: eggPick.name };
+            ai.aiState = 'return';
+            ai.targetX = ai.homeX;
+            ai.targetZ = ai.homeZ;
+          } else {
+            // Deposited egg at own base -> increase income & cash
+            if (ai.carrying) {
+              ai.eggsCount += 1;
+              ai.incomePerSec = Math.round(ai.incomePerSec + 18 * diff.cashRate);
+              ai.cash += 120 * diff.cashRate;
+              ai.carrying = null;
+            }
+            ai.aiState = 'idle';
+            ai.timer = diff.reactDelay + Math.random() * 1.8;
+          }
+        }
+      }
+
+      // Sync AI into snapshot.players array smoothly
+      var existing = null;
+      for (var p = 0; p < state.snapshot.players.length; p++) {
+        if (state.snapshot.players[p].id === ai.id) { existing = state.snapshot.players[p]; break; }
+      }
+      if (!existing) {
+        state.snapshot.players.push(ai);
+      }
+    }
+  }
+
   // Main Animation Loop
   function animate(now) {
     requestAnimationFrame(animate);
@@ -1428,7 +1722,7 @@
       }
 
       // Smooth acceleration / deceleration (natural damping during knockback)
-      var accel = nowMs < state.hitUntil ? (state.isMonsterLaunch ? 0.35 : 2.5) : (inputLen > 0.08 ? 14.0 : 12.0);
+      var accel = nowMs < state.hitUntil ? (state.isMonsterLaunch ? 0.12 : 1.8) : (nowMs < (state.knockdownUntil || 0) ? 4.8 : (inputLen > 0.08 ? 14.0 : 12.0));
       state.velX += (targetVX - state.velX) * Math.min(1, dt * accel);
       state.velZ += (targetVZ - state.velZ) * Math.min(1, dt * accel);
 
@@ -1631,7 +1925,9 @@
       // Pick exact animation state (10 distinct states!)
       var anim = 'idle';
       if (nowMs < state.hitUntil) anim = 'hit';
+      else if (nowMs < (state.knockdownUntil || 0)) anim = state.onGround ? 'knockdown' : 'hit';
       else if (nowMs < state.recoverUntil) anim = 'recover';
+      else if (nowMs < (state.slapAnimUntil || 0)) anim = 'slap';
       else if (!state.onGround) anim = state.velY > 0.5 ? 'jump' : 'fall';
       else if (state.landTimer > 0) anim = 'land';
       else if (state.carrying) anim = 'carry';
@@ -1879,14 +2175,70 @@
       promptEl.classList.remove('show');
     }
 
+    if (state.soloMode) {
+      updateSoloAiCompetitors(dt, Date.now());
+      if (state.snapshot && state.aiPlayers && state.aiPlayers.length) {
+        // Keep AI avatar meshes smoothly interpolated
+        for (var _aiI = 0; _aiI < state.aiPlayers.length; _aiI++) {
+          var _ai = state.aiPlayers[_aiI];
+          var _ae = avatarMeshes[_ai.id];
+          if (!_ae) {
+            var _ag = M.createPlayerAvatar(_ai.name, _ai.avatarColor, false);
+            scene.add(_ag);
+            _ae = { group: _ag, targetX: _ai.x, targetY: 0, targetZ: _ai.z, targetRotY: _ai.rotY, anim: _ai.anim, carryingId: null, stunned: false };
+            avatarMeshes[_ai.id] = _ae;
+          }
+          _ae.targetX = _ai.x; _ae.targetY = 0; _ae.targetZ = _ai.z; _ae.targetRotY = _ai.rotY; _ae.anim = _ai.anim;
+          setAvatarCarriedEgg(_ae, _ai.carrying ? _ai.carrying.eggId : null);
+        }
+      }
+    }
+
     drawMinimap();
+
+    // FPS Limit, Live FPS Counter & Auto-Adjust Quality
+    var _gfx = state.gfx || loadGfxSettings();
+    var _fpsLim = parseInt(_gfx.fpsLimit, 10) || 0;
+    if (_fpsLim > 0 && state._lastRenderAt && (now - state._lastRenderAt) < (1000 / _fpsLim - 1.5)) {
+      return;
+    }
+    state._lastRenderAt = now;
+    state._fpsFrames = (state._fpsFrames || 0) + 1;
+    state._fpsTimer = (state._fpsTimer || 0) + dt;
+    if (state._fpsTimer >= 0.5) {
+      var _curFps = Math.round(state._fpsFrames / state._fpsTimer);
+      state._fpsFrames = 0;
+      state._fpsTimer = 0;
+      var _badge = $('fps-badge');
+      if (_badge && _gfx.showFps) {
+        var _pLbl = (GFX_PRESETS[_gfx.preset] && GFX_PRESETS[_gfx.preset].label) || 'Custom';
+        _badge.textContent = 'FPS: ' + _curFps + ' • ' + _pLbl;
+      }
+      if (_gfx.autoAdjust && _curFps < 22) {
+        state._lowFpsSec = (state._lowFpsSec || 0) + 0.5;
+        if (state._lowFpsSec >= 4.0) {
+          state._lowFpsSec = 0;
+          var _ci = GFX_PRESET_ORDER.indexOf(_gfx.preset);
+          if (_ci > 0) {
+            var _nextP = GFX_PRESET_ORDER[_ci - 1];
+            applyGfxSettings(makeGfxFromPreset(_nextP, _gfx));
+            showToast('⚙ Auto-adjusted graphics to ' + GFX_PRESETS[_nextP].label, 'info');
+          }
+        }
+      } else {
+        state._lowFpsSec = 0;
+      }
+    }
+
     renderer.render(scene, camera);
   }
 
   var TM_SPEED_PER_SEC = [50, 120, 250, 500, 1000, 2000, 4000, 8000, 15000, 28000, 50000, 90000, 160000, 280000, 500000, 850000, 1500000, 2600000, 4500000, 8000000, 14000000, 24000000, 40000000, 70000000, 120000000, 210000000, 360000000, 600000000, 1000000000, 2000000000];
   function getTmRatePerSec(tmLevel) {
     var lv = Math.max(0, Math.floor(tmLevel || 0));
-    if (lv < TM_SPEED_PER_SEC.length) return TM_SPEED_PER_SEC[lv];
+    var eqTr = (state.profile && state.profile.equippedTrail) || null;
+    var trM = C.getTrailMult ? C.getTrailMult(eqTr) : 1.0;
+    if (lv < TM_SPEED_PER_SEC.length) return Math.round(TM_SPEED_PER_SEC[lv] * trM);
     return Math.round(TM_SPEED_PER_SEC[TM_SPEED_PER_SEC.length - 1] * Math.pow(1.45, lv - (TM_SPEED_PER_SEC.length - 1)));
   }
   function getBaseTreadmillPose() {
@@ -1932,10 +2284,58 @@
     bodyEl.innerHTML = '';
 
     if (state.activeModal === 'settings') {
-      titleEl.textContent = '⚙ Settings';
+      titleEl.textContent = '⚙ Settings & Graphics';
       var curScale = parseFloat(localStorage.getItem('hs_ui_scale') || '1') || 1;
       var curTouch = localStorage.getItem('hs_touch_mode') || 'auto';
+      var gfx = state.gfx || loadGfxSettings();
+      function optHtml(id, label, curVal, opts) {
+        var h = '<div class="gfx-opt"><label for="' + id + '">' + label + '</label><select id="' + id + '">';
+        for (var oi = 0; oi < opts.length; oi++) {
+          var ov = opts[oi][0], ol = opts[oi][1];
+          h += '<option value="' + ov + '"' + (curVal === ov ? ' selected' : '') + '>' + ol + '</option>';
+        }
+        return h + '</select></div>';
+      }
+      var q4 = [['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']];
+      var qOff = [['off','Off'],['low','Low'],['high','High'],['ultra','Ultra']];
       bodyEl.innerHTML =
+        '<div class="settings-row">' +
+          '<div class="settings-label"><span>🎮 Graphics Preset</span><span id="set-gfx-preset-val">' + ((GFX_PRESETS[gfx.preset] && GFX_PRESETS[gfx.preset].label) || 'Custom') + '</span></div>' +
+          '<div class="gfx-preset-grid">' +
+            ['low','medium','high','ultra','extreme'].map(function (pk) {
+              return '<button data-preset="' + pk + '" class="btn ' + (gfx.preset === pk ? 'btn-primary' : 'btn-dark') + '" style="padding:7px 8px;font-size:11px;">' + GFX_PRESETS[pk].label + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="settings-btn-row" style="margin-top:8px;">' +
+            '<button id="set-gfx-auto" class="btn btn-secondary" style="padding:6px 12px;font-size:11px;">Auto-Detect</button>' +
+            '<button id="set-gfx-reset" class="btn btn-dark" style="padding:6px 12px;font-size:11px;">Restore Defaults</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="settings-row">' +
+          '<div class="settings-label"><span>📊 Performance & FPS</span><span>Live</span></div>' +
+          '<div class="gfx-custom-grid">' +
+            optHtml('gfx-show-fps', 'FPS Display', gfx.showFps ? 'on' : 'off', [['off','Off'],['on','On']]) +
+            optHtml('gfx-fps-limit', 'FPS Limit', String(gfx.fpsLimit || 0), [['30','30 FPS'],['45','45 FPS'],['60','60 FPS'],['0','Unlimited']]) +
+            optHtml('gfx-auto-adj', 'Auto-Adjust Quality', gfx.autoAdjust ? 'on' : 'off', [['on','On'],['off','Off']]) +
+          '</div>' +
+        '</div>' +
+        '<div class="settings-row">' +
+          '<div class="settings-label"><span>🛠 Custom Graphics Settings</span><span>12 Options</span></div>' +
+          '<div class="gfx-custom-grid">' +
+            optHtml('gfx-texture', 'Texture Quality', gfx.texture, q4) +
+            optHtml('gfx-shadow', 'Shadow Quality', gfx.shadow, qOff) +
+            optHtml('gfx-lighting', 'Lighting Quality', gfx.lighting, q4) +
+            optHtml('gfx-viewdist', 'View Distance', gfx.viewDist, [['near','Near'],['medium','Medium'],['far','Far'],['very_far','Very Far'],['max','Maximum']]) +
+            optHtml('gfx-detail', 'Object Detail', gfx.detail, q4) +
+            optHtml('gfx-water', 'Water Quality', gfx.water, q4) +
+            optHtml('gfx-reflect', 'Reflection Quality', gfx.reflect, [['off','Off'],['low','Low'],['medium','Medium'],['high','High']]) +
+            optHtml('gfx-aa', 'Anti-Aliasing', gfx.aa, [['off','Off'],['on','On']]) +
+            optHtml('gfx-particles', 'Particle Effects', gfx.particles, q4) +
+            optHtml('gfx-grass', 'Grass & Vegetation', gfx.grass, q4) +
+            optHtml('gfx-envfx', 'Environmental Effects', gfx.envFx, qOff) +
+            optHtml('gfx-anim', 'Animation Quality', gfx.anim, q4) +
+          '</div>' +
+        '</div>' +
         '<div class="settings-row">' +
           '<div class="settings-label"><span>Button & Joystick Size</span><span id="set-scale-val">' + Math.round(curScale * 100) + '%</span></div>' +
           '<input id="set-ui-scale" class="settings-slider" type="range" min="0.7" max="1.6" step="0.05" value="' + curScale + '" />' +
@@ -1953,6 +2353,52 @@
             '<button id="set-touch-always" class="btn ' + (curTouch === 'always' ? 'btn-primary' : 'btn-dark') + '" style="padding:8px 14px;font-size:12px;">Always Show</button>' +
           '</div>' +
         '</div>';
+
+      // Bind Graphics Presets
+      bodyEl.querySelectorAll('[data-preset]').forEach(function (btn) {
+        btn.onclick = function () {
+          applyGfxSettings(makeGfxFromPreset(btn.getAttribute('data-preset'), gfx));
+          renderActiveModal();
+        };
+      });
+      $('set-gfx-auto').onclick = function () {
+        var det = detectGfxPreset();
+        applyGfxSettings(makeGfxFromPreset(det, gfx));
+        showToast('Auto-detected: ' + GFX_PRESETS[det].label, 'success');
+        renderActiveModal();
+      };
+      $('set-gfx-reset').onclick = function () {
+        applyGfxSettings(makeGfxFromPreset('high', { showFps: false, fpsLimit: 0, autoAdjust: true }));
+        renderActiveModal();
+      };
+      function bindGfxSel(id, key, transform) {
+        var el = $(id);
+        if (!el) return;
+        el.onchange = function () {
+          var next = Object.assign({}, state.gfx || loadGfxSettings());
+          next[key] = transform ? transform(el.value) : el.value;
+          if (key !== 'showFps' && key !== 'fpsLimit' && key !== 'autoAdjust') next.preset = 'custom';
+          applyGfxSettings(next);
+          var lbl = $('set-gfx-preset-val');
+          if (lbl) lbl.textContent = (GFX_PRESETS[next.preset] && GFX_PRESETS[next.preset].label) || 'Custom';
+        };
+      }
+      bindGfxSel('gfx-show-fps', 'showFps', function (v) { return v === 'on'; });
+      bindGfxSel('gfx-fps-limit', 'fpsLimit', function (v) { return parseInt(v, 10) || 0; });
+      bindGfxSel('gfx-auto-adj', 'autoAdjust', function (v) { return v === 'on'; });
+      bindGfxSel('gfx-texture', 'texture');
+      bindGfxSel('gfx-shadow', 'shadow');
+      bindGfxSel('gfx-lighting', 'lighting');
+      bindGfxSel('gfx-viewdist', 'viewDist');
+      bindGfxSel('gfx-detail', 'detail');
+      bindGfxSel('gfx-water', 'water');
+      bindGfxSel('gfx-reflect', 'reflect');
+      bindGfxSel('gfx-aa', 'aa');
+      bindGfxSel('gfx-particles', 'particles');
+      bindGfxSel('gfx-grass', 'grass');
+      bindGfxSel('gfx-envfx', 'envFx');
+      bindGfxSel('gfx-anim', 'anim');
+
       function applyUiScale(v) {
         var clamped = Math.max(0.7, Math.min(1.6, parseFloat(v) || 1));
         document.documentElement.style.setProperty('--ui-scale', String(clamped));
@@ -2013,6 +2459,36 @@
         grid.appendChild(card);
       });
       bodyEl.appendChild(grid);
+    } else if (state.activeModal === 'trails') {
+      titleEl.textContent = '✨ Speed Trails';
+      tabsEl.innerHTML = '';
+      var ownedT = (state.profile && state.profile.ownedTrails) || [];
+      var eqT = (state.profile && state.profile.equippedTrail) || null;
+      var curMult = C.getTrailMult ? C.getTrailMult(eqT) : 1;
+      var th = '<div style="margin-bottom:10px;font-size:13px;color:#cbd5e1;">Active Treadmill Multiplier: <strong style="color:#fde047;">' + curMult + 'x</strong></div><div class="grid">';
+      (C.SHOP_TRAILS || []).forEach(function (tr) {
+        var isOwned = ownedT.indexOf(tr.id) !== -1;
+        var isEq = eqT === tr.id;
+        th += '<div class="card" style="border:2px solid ' + tr.color + ';">';
+        th += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="width:16px;height:16px;border-radius:50%;background:' + tr.color + ';box-shadow:0 0 10px ' + tr.color + ';display:inline-block;"></span><strong>' + tr.name + '</strong></div>';
+        th += '<div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">' + tr.rarity + ' • <strong style="color:#fef08a;">' + tr.mult + 'x Speed</strong></div>';
+        if (isEq) {
+          th += '<button class="btn btn-secondary btn-full" disabled>EQUIPPED ✓</button>';
+        } else if (isOwned) {
+          th += '<button class="btn btn-primary btn-full" data-equip-trail="' + tr.id + '">EQUIP</button>';
+        } else {
+          th += '<button class="btn btn-success btn-full" data-buy-trail="' + tr.id + '">$' + C.formatCompact(tr.cost) + '</button>';
+        }
+        th += '</div>';
+      });
+      th += '</div>';
+      bodyEl.innerHTML = th;
+      bodyEl.querySelectorAll('[data-buy-trail]').forEach(function (b) {
+        b.onclick = function () { send({ type: 'buy_trail', trailId: b.getAttribute('data-buy-trail') }); };
+      });
+      bodyEl.querySelectorAll('[data-equip-trail]').forEach(function (b) {
+        b.onclick = function () { send({ type: 'equip_trail', trailId: b.getAttribute('data-equip-trail') }); };
+      });
     } else if (state.activeModal === 'bag') {
       titleEl.textContent = 'My Bag & Placed Eggs';
       var inv = (state.profile && state.profile.inventoryEggs) || [];
@@ -2461,20 +2937,37 @@
     joyZone.addEventListener('touchcancel', endJoy);
 
     // Buttons
+    if ($('btn-play-solo')) {
+      $('btn-play-solo').onclick = function () {
+        SFX.unlock();
+        state.soloMode = true;
+        state.aiDifficulty = ($('ai-difficulty') && $('ai-difficulty').value) || 'normal';
+        connectWebSocket(function () {
+          send({ type: 'join_public', token: state.token, displayName: getChosenName(), platform: CG.getPlatform() });
+          setTimeout(initSoloAiCompetitors, 900);
+        });
+      };
+    }
     $('btn-play-public').onclick = function () {
       SFX.unlock();
+      state.soloMode = false;
+      state.aiPlayers = [];
       connectWebSocket(function () {
         send({ type: 'join_public', token: state.token, displayName: getChosenName(), platform: CG.getPlatform() });
       });
     };
     $('btn-create-room').onclick = function () {
       SFX.unlock();
+      state.soloMode = false;
+      state.aiPlayers = [];
       connectWebSocket(function () {
         send({ type: 'create_room', token: state.token, displayName: getChosenName(), platform: CG.getPlatform() });
       });
     };
     $('btn-join-room').onclick = function () {
       SFX.unlock();
+      state.soloMode = false;
+      state.aiPlayers = [];
       var code = ($('join-code-input').value || '').trim().toUpperCase();
       if (code.length !== 6) {
         setLobbyStatus('Enter a valid 6-character room code.', true);
@@ -2498,6 +2991,7 @@
     };
 
     if ($('btn-shop')) $('btn-shop').onclick = function () { openModal('shop'); };
+    if ($('btn-trails')) $('btn-trails').onclick = function () { openModal('trails'); };
     $('btn-bag').onclick = function () { openModal('bag'); };
     $('btn-index').onclick = function () { openModal('index'); };
     $('btn-upgrades').onclick = function () { openModal('upgrades'); };
