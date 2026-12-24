@@ -1239,7 +1239,7 @@
         if (mm.dropped && Math.hypot(px - mm.dropped.x, pz - mm.dropped.z) <= 6.2) {
           return { label: '🥚 Recover Dropped Egg [E]', action: 'grab_wild', nestId: wn.id };
         }
-        if (mm.eggMesh.visible && Math.hypot(px - wn.x, pz - wn.z) <= 9.0) {
+        if (mm.eggMesh.visible && Math.hypot(px - wn.x, pz - wn.z) <= 22.0) {
           var bestNode = null, bestNd = Infinity;
           var eNodes = mm.eggMesh.userData.eggNodes || [];
           for (var eni = 0; eni < eNodes.length; eni++) {
