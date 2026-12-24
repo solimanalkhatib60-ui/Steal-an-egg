@@ -1983,8 +1983,15 @@
             state._splashTimer = setTimeout(function () { sp.classList.remove('show'); }, 3200);
           }
         }
-        if (scene && scene.background) scene.background.set(nightNow ? '#0b1120' : '#87ceeb');
-        if (scene && scene.fog) scene.fog.color.set(nightNow ? '#0b1120' : '#87ceeb');
+        var _curSeason = C.getCurrentSeason ? C.getCurrentSeason(Date.now()) : null;
+        if (_curSeason && state.lastSeasonId !== _curSeason.id) {
+          state.lastSeasonId = _curSeason.id;
+          showToast(_curSeason.icon + ' ' + _curSeason.name + ' (' + _curSeason.bonusLabel + ')!', 'success');
+        }
+        var _daySky = (_curSeason && _curSeason.sky) || '#87ceeb';
+        var _dayFog = (_curSeason && _curSeason.fog) || '#93c5fd';
+        if (scene && scene.background) scene.background.set(nightNow ? '#0b1120' : _daySky);
+        if (scene && scene.fog) scene.fog.color.set(nightNow ? '#0b1120' : _dayFog);
         if (nightNow && state.localPos.z < C.WORLD.safeLineZ) {
           state.localPos.z = C.WORLD.safeLineZ + 6;
           state.velZ = 0;
@@ -2000,10 +2007,18 @@
         }
       }
 
-      // Speed trail effect
-      var myTrail = C.getSpeedTrailForLevel(mySpdLv);
-      if (hSpeed > 8 && Math.random() < (myTrail ? 0.55 : 0.25)) {
-        spawnBurst(state.localPos.x, 0.38, state.localPos.z, myTrail ? myTrail.color : '#38bdf8', 1);
+      // Upgraded Shop + Level Trail Effect (vivid particles matched to equipped Trail!)
+      var _eqTrailId = (state.profile && state.profile.equippedTrail) || null;
+      var _shopTrail = (_eqTrailId && C.getTrailById) ? C.getTrailById(_eqTrailId) : null;
+      var myTrail = _shopTrail || C.getSpeedTrailForLevel(mySpdLv);
+      if (hSpeed > 5) {
+        var _tMult = (_shopTrail && _shopTrail.mult) ? _shopTrail.mult : 1;
+        var _tProb = _tMult >= 5 ? 0.92 : (_tMult >= 2.5 ? 0.78 : (myTrail ? 0.62 : 0.35));
+        if (Math.random() < _tProb) {
+          var _tCol = (myTrail && myTrail.color) ? myTrail.color : '#38bdf8';
+          var _tCnt = _tMult >= 10 ? 3 : (_tMult >= 4 ? 2 : 1);
+          spawnBurst(state.localPos.x, 0.42, state.localPos.z, _tCol, _tCnt);
+        }
       }
 
       // Gravity, jumping, falling & landing
