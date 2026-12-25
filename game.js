@@ -642,8 +642,9 @@ class GameServer {
         m.z = Math.min(Catalog.WORLD.safeLineZ - 0.5, nz);
         m.rotY = Math.atan2(dx, dz);
 
-        // Attack & knockback if close enough!
-        if (bestDist <= 3.1 && now - m.lastAttackAt > 1350) {
+        // Attack & knockback ONLY when physically touching the player (tight post-step hitbox!)
+        const postHitDist = Math.hypot(m.x - target.x, m.z - target.z);
+        if (postHitDist <= 1.85 && (target.y || 0) < 2.2 && !(target.knockedUntil > now) && now - m.lastAttackAt > 1800) {
           m.lastAttackAt = now;
           m.attackUntil = now + 520;
           m.state = 'attack';
@@ -1100,21 +1101,27 @@ class GameServer {
     nx = Math.max(b.minX + 1.5, Math.min(b.maxX - 1.5, nx));
     nz = Math.max(b.minZ + 1.5, Math.min(b.maxZ - 1.5, nz));
 
-    // Enforce locked gate / active shield barriers for non-owners
+    // Enforce locked gate / active shield barriers for non-owners (scaled to full expanded base!)
     for (const base of room.bases) {
       if (!base.ownerId || base.ownerId === player.id) continue;
       const blocked = base.gateLocked || base.shieldUntil > now;
       if (!blocked) continue;
-      const prevLocal = Catalog.worldToLocal(base.index, player.x, player.z);
+      const ownerP = room.players.get(base.ownerId);
+      const oMaxSlots = ownerP ? Catalog.getBaseMaxSlots(ownerP.account.upgrades.slots || 0) : (Catalog.WORLD.baseStartSlots || 8);
+      const baseScale = 1.20 + Math.max(0, oMaxSlots - 8) * 0.045;
       const nextLocal = Catalog.worldToLocal(base.index, nx, nz);
-      const hw = Catalog.WORLD.baseWidth / 2;
-      const hd = Catalog.WORLD.baseDepth / 2;
-      const wasInside = Math.abs(prevLocal.x) < hw && Math.abs(prevLocal.z) < hd;
-      const nowInside = Math.abs(nextLocal.x) < hw && Math.abs(nextLocal.z) < hd;
-      if (!wasInside && nowInside) {
-        // Push back outside
-        nx = player.x;
-        nz = player.z;
+      const hw = (Catalog.WORLD.baseWidth / 2) * baseScale + 1.1;
+      const hd = (Catalog.WORLD.baseDepth / 2) * baseScale + 1.1;
+      if (Math.abs(nextLocal.x) < hw && Math.abs(nextLocal.z) < hd) {
+        const outWorld = Catalog.localToWorld(base.index, nextLocal.x, hd + 1.8);
+        nx = outWorld.x;
+        nz = outWorld.z;
+        player.ws.send({
+          type: 'kicked_from_base',
+          x: nx,
+          z: nz,
+          ownerName: ownerP ? ownerP.account.displayName : 'Player',
+        });
       }
     }
 
@@ -1934,11 +1941,7 @@ class GameServer {
       player.ws.send({ type: 'error', message: 'Shield is already active!' });
       return;
     }
-    if (base.shieldCooldownUntil > now) {
-      const waitSec = Math.ceil((base.shieldCooldownUntil - now) / 1000);
-      player.ws.send({ type: 'error', message: `Shield recharging (${waitSec}s).` });
-      return;
-    }
+    base.shieldCooldownUntil = 0;
 
     const stats = Catalog.getShieldStats(player.account.upgrades.shield || 0);
     if (player.account.cash < stats.cost) {
@@ -1948,7 +1951,7 @@ class GameServer {
 
     player.account.cash -= stats.cost;
     base.shieldUntil = now + stats.durationSec * 1000;
-    base.shieldCooldownUntil = base.shieldUntil + stats.cooldownSec * 1000;
+    base.shieldCooldownUntil = 0;
     this.db.markDirty();
     this._sendPrivateProfile(player);
 
