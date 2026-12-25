@@ -255,6 +255,8 @@
     var eggGeo = eggDef.shape === 'crystal'
       ? new THREE.OctahedronGeometry(0.84, 1)
       : new THREE.LatheGeometry(pts, 20);
+    if (typeof eggGeo.computeBoundingBox === 'function') eggGeo.computeBoundingBox();
+    if (typeof eggGeo.computeBoundingSphere === 'function') eggGeo.computeBoundingSphere();
 
     var mat = new THREE.MeshStandardMaterial({
       map: tex,
@@ -378,6 +380,13 @@
     group.add(cracks);
 
     group.scale.setScalar(s);
+    group.frustumCulled = false;
+    group.traverse(function (ch) {
+      ch.frustumCulled = false;
+      if (ch.isMesh && ch.geometry && typeof ch.geometry.computeBoundingSphere === 'function') {
+        ch.geometry.computeBoundingSphere();
+      }
+    });
     group.userData = { eggDef: eggDef, shell: shell, fxGroup: fxGroup, cracks: cracks };
     return group;
   }
