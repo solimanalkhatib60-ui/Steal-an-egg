@@ -795,7 +795,7 @@
 
   function getShieldStats(shieldLevel) {
     var lvl = shieldLevel || 0;
-    return { durationSec: 18 + lvl * 7, cooldownSec: Math.max(20, 55 - lvl * 6), cost: Math.max(80, WORLD.shieldCost - lvl * 10) };
+    return { durationSec: 300 + lvl * 30, cooldownSec: 0, cost: Math.max(80, WORLD.shieldCost - lvl * 10) };
   }
 
 
