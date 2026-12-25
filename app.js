@@ -2031,6 +2031,31 @@
 
       // World bounds clamp
       var wb = C.WORLD.bounds || { minX: -68, maxX: 68, minZ: -2030, maxZ: 370 };
+      // Solid client-side barrier: NEVER let player walk into another player's locked or shielded base!
+      if (state.snapshot && state.snapshot.players) {
+        for (var bi = 0; bi < state.snapshot.players.length; bi++) {
+          var bOwner = state.snapshot.players[bi];
+          if (!bOwner || bOwner.id === state.playerId || !bOwner.base) continue;
+          var bBlocked = !!(bOwner.base.gateLocked || (bOwner.base.shieldUntil && bOwner.base.shieldUntil > (state.snapshot.serverTime || Date.now())));
+          if (!bBlocked) continue;
+          var bT = C.getBaseTransform ? C.getBaseTransform(bOwner.baseIndex) : null;
+          if (!bT) continue;
+          var bSc = (baseStructures[bOwner.baseIndex] && baseStructures[bOwner.baseIndex].scale) ? baseStructures[bOwner.baseIndex].scale.x : 1.20;
+          var dxB = state.localPos.x - bT.x;
+          var dzB = state.localPos.z - bT.z;
+          var cosB = Math.cos(bT.rotY), sinB = Math.sin(bT.rotY);
+          var lxB = dxB * cosB - dzB * sinB;
+          var lzB = dxB * sinB + dzB * cosB;
+          var hwB = ((C.WORLD.baseWidth || 20) / 2) * bSc + 1.1;
+          var hdB = ((C.WORLD.baseDepth || 20) / 2) * bSc + 1.1;
+          if (Math.abs(lxB) < hwB && Math.abs(lzB) < hdB) {
+            var pushLz = hdB + 1.4;
+            var outW = C.localToWorld(bOwner.baseIndex, lxB, pushLz);
+            state.localPos.x = outW.x;
+            state.localPos.z = outW.z;
+          }
+        }
+      }
       state.localPos.x = Math.max(wb.minX + 1.5, Math.min(wb.maxX - 1.5, state.localPos.x));
       state.localPos.z = Math.max(wb.minZ + 1.5, Math.min(wb.maxZ - 1.5, state.localPos.z));
 
