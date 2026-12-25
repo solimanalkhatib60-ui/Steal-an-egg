@@ -2004,6 +2004,31 @@
     tmGroup.position.set(tmOff.x, 0, tmOff.z);
     root.add(tmGroup);
 
+    // Compact 3D Treadmill Upgrade Sign right next to the treadmill (Roblox-style)
+    var tmUpGroup = new THREE.Group();
+    var tmUpPostMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.5 });
+    var tmUpPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 2.9, 8), tmUpPostMat);
+    tmUpPostL.position.set(-1.65, 1.45, 0);
+    var tmUpPostR = tmUpPostL.clone(); tmUpPostR.position.x = 1.65;
+    var tmUpFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(4.5, 1.85, 0.24),
+      new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 0.4, roughness: 0.35 })
+    );
+    tmUpFrame.position.set(0, 3.0, 0);
+    var tmUpSignMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(4.15, 1.5, 0.28),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture('TREADMILL 1→2', '$10K • [E]', '#22d3ee') })
+    );
+    tmUpSignMesh.position.set(0, 3.0, 0);
+    var tmUpPad = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.4, 1.55, 0.14, 18),
+      new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: '#0284c7', emissiveIntensity: 0.45 })
+    );
+    tmUpPad.position.set(0, 0.08, 1.1);
+    tmUpGroup.add(tmUpPostL, tmUpPostR, tmUpFrame, tmUpSignMesh, tmUpPad);
+    tmUpGroup.position.set(tmOff.x + 4.4, 0, tmOff.z - 0.6);
+    root.add(tmUpGroup);
+
     // Compact 3D Base Upgrade Sign right in front of the base gate (Roblox-style)
     var upOff = C.WORLD.baseUpgradeSignOffset || { x: -6.8, z: 13.6 };
     var upGroup = new THREE.Group();
@@ -2045,6 +2070,7 @@
       treadmillHalo: tmHalo, treadmillPillarL: tmPillarL, treadmillPillarR: tmPillarR,
       treadmillCanopy: tmCanopy,
       treadmillSign: tmSign, lastTmLevel: -1,
+      treadmillUpgradeGroup: tmUpGroup, treadmillUpgradeSign: tmUpSignMesh, lastTmUpKey: '',
       pedestals: pedestals, eggContainer: eggContainer, creatureContainer: creatureContainer,
       eggMeshes: {}, creatureMeshes: {},
     };
