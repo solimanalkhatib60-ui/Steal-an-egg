@@ -1852,8 +1852,63 @@
     var floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.24, d), floorMat);
     floor.position.y = 0.06; floor.receiveShadow = true; root.add(floor);
 
-    var backWall = new THREE.Mesh(new THREE.BoxGeometry(w, 2.8, 0.7), wallMat);
-    backWall.position.set(0, 1.4, -d / 2); backWall.castShadow = true; root.add(backWall);
+    var backWall = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, 0.7), wallMat);
+    backWall.position.set(0, 1.2, -d / 2); backWall.castShadow = true; root.add(backWall);
+
+    // Cozy 3D Pet House / Animal Barn at the back of the base!
+    var petHouse = new THREE.Group();
+    var phWallMat = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.72 });
+    var phRoofMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.55 });
+    var phWoodMat = new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.8 });
+    var phWinMat  = new THREE.MeshBasicMaterial({ color: '#fde047' });
+    // Main cabin body
+    var phBody = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.6, 5.2), phWallMat);
+    phBody.position.set(0, 2.3, -d / 2 + 1.6); phBody.castShadow = true; phBody.receiveShadow = true;
+    petHouse.add(phBody);
+    // Warm wooden base trim
+    var phTrim = new THREE.Mesh(new THREE.BoxGeometry(10.9, 0.7, 5.6), phWoodMat);
+    phTrim.position.set(0, 0.35, -d / 2 + 1.6);
+    petHouse.add(phTrim);
+    // Pitched red barn roof (two angled slabs)
+    var phRoofL = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.45, 6.4), phRoofMat);
+    phRoofL.position.set(-2.7, 5.8, -d / 2 + 1.6); phRoofL.rotation.z = 0.46; phRoofL.castShadow = true;
+    var phRoofR = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.45, 6.4), phRoofMat);
+    phRoofR.position.set(2.7, 5.8, -d / 2 + 1.6); phRoofR.rotation.z = -0.46; phRoofR.castShadow = true;
+    var phRidge = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 6.6), phWoodMat);
+    phRidge.position.set(0, 7.2, -d / 2 + 1.6);
+    petHouse.add(phRoofL, phRoofR, phRidge);
+    // Chimney
+    var phChim = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 1.1), phWoodMat);
+    phChim.position.set(3.2, 6.8, -d / 2 + 0.9);
+    petHouse.add(phChim);
+    // Cute arched pet doorway + porch awning
+    var phDoor = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.9, 0.35), phWoodMat);
+    phDoor.position.set(0, 1.45, -d / 2 + 4.18);
+    var phAwning = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.22, 1.4), phRoofMat);
+    phAwning.position.set(0, 3.25, -d / 2 + 4.6); phAwning.rotation.x = 0.25;
+    petHouse.add(phDoor, phAwning);
+    // Warm glowing side windows
+    var phWinL = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 0.28), phWinMat);
+    phWinL.position.set(-3.2, 2.6, -d / 2 + 4.18);
+    var phWinR = phWinL.clone(); phWinR.position.x = 3.2;
+    petHouse.add(phWinL, phWinR);
+    // Small hanging paw/house sign over doorway
+    var phBadge = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.9, 0.18),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture('🐾 PET HOUSE', 'HOME BASE', '#facc15') })
+    );
+    phBadge.position.set(0, 4.15, -d / 2 + 4.28);
+    petHouse.add(phBadge);
+    // Cute white picket fence posts along front corners & sides
+    var picketMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.6 });
+    [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]].forEach(function (cp) {
+      var kp = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 3.2, 8), picketMat);
+      kp.position.set(cp[0], 1.6, cp[1]);
+      var cap = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), phWinMat);
+      cap.position.set(cp[0], 3.35, cp[1]);
+      petHouse.add(kp, cap);
+    });
+    root.add(petHouse);
 
     var leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.4, d), wallMat);
     leftWall.position.set(-w / 2, 1.2, 0); leftWall.castShadow = true;
@@ -1877,9 +1932,9 @@
 
     var shield = new THREE.Mesh(
       new THREE.SphereGeometry(13.8, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.14, side: THREE.FrontSide, depthWrite: false })
     );
-    shield.position.y = 0.2; shield.visible = false; root.add(shield);
+    shield.position.y = 0.2; shield.renderOrder = 20; shield.visible = false; root.add(shield);
 
     var signMesh = new THREE.Mesh(
       new THREE.BoxGeometry(7.2, 2.0, 0.26),
