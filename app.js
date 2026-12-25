@@ -1423,6 +1423,11 @@
     if (ctx.action === 'grab_secret') {
       send({ type: 'grab_secret_egg' });
     } else if (ctx.action === 'grab_wild') {
+      var gNest = C.WILD_NESTS ? C.WILD_NESTS.find(function (w) { return w.id === ctx.nestId; }) : null;
+      var gMon = (gNest && C.getMonsterById) ? C.getMonsterById(gNest.monsterId) : null;
+      if (SFX && SFX.monsterRoar) SFX.monsterRoar(gMon ? gMon.name : '');
+      if (gNest) spawnBurst(gNest.x, 3.6, gNest.z, '#ef4444', 18);
+      state.camShakeUntil = Date.now() + 360;
       send({ type: 'grab_wild_egg', nestId: ctx.nestId, chosenEggId: ctx.chosenEggId, chosenEggScale: ctx.chosenEggScale || 1.0 });
     } else if (ctx.action === 'steal') {
       send({ type: 'steal_egg', ownerId: ctx.ownerId, eggUid: ctx.eggUid });
@@ -2347,7 +2352,12 @@
     var camX = targetX + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
     var camY = targetY + Math.sin(state.camPitch) * state.camDist;
     var camZ = targetZ + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
-    camera.position.set(camX, camY, camZ);
+    var shakeAmt = (state.camShakeUntil && Date.now() < state.camShakeUntil) ? 0.36 * ((state.camShakeUntil - Date.now()) / 360) : 0;
+    camera.position.set(
+      camX + (shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0),
+      camY + (shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0),
+      camZ + (shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0)
+    );
     var targetFov = 60 + Math.min(18, Math.max(0, (hSpeed - 12) * 0.55));
     if (Math.abs(camera.fov - targetFov) > 0.08) {
       camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
