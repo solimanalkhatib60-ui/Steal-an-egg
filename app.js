@@ -1320,7 +1320,7 @@
     // 3a. Check active 10-minute Secret Egg Event!
     if (!state.carrying && state.secretEvent && state.secretEvent.active) {
       var sev = state.secretEvent.active;
-      if (Math.hypot(px - sev.x, pz - sev.z) <= 10.5) {
+      if (Math.hypot(px - sev.x, pz - sev.z) <= 22.0) {
         return { label: '🌟 GRAB SECRET EGG! [E]', action: 'grab_secret', zoneName: sev.zoneName };
       }
     }
@@ -1343,12 +1343,14 @@
             var ndd = Math.hypot(px - (wn.x + nd.position.x), pz - (wn.z + nd.position.z));
             if (ndd < bestNd) { bestNd = ndd; bestNode = nd; }
           }
-          if (bestNode && bestNd <= 5.2) {
+          if (bestNode && bestNd <= 22.0) {
             var chosenId = bestNode.userData.eggId || wn.eggId;
             var wed = C.getEggById(chosenId);
             var tag = bestNode.userData.sizeTag || '';
             return { label: '🥚 Grab ' + tag + (wed ? wed.name : 'Egg') + ' Lv.' + (wed ? wed.level : 1) + ' [E]', action: 'grab_wild', nestId: wn.id, chosenEggId: chosenId, chosenEggScale: bestNode.userData.eggScale || 1.0, worldPos: { x: wn.x + bestNode.position.x, y: 2.2 + (bestNode.scale ? bestNode.scale.y * 0.5 : 0.6), z: wn.z + bestNode.position.z } };
           }
+          var wedFb = C.getEggById(wn.eggId);
+          return { label: '🥚 Grab ' + (wedFb ? wedFb.name : 'Egg') + ' Lv.' + (wedFb ? wedFb.level : 1) + ' [E]', action: 'grab_wild', nestId: wn.id, chosenEggId: wn.eggId, chosenEggScale: 1.0, worldPos: { x: wn.x, y: 2.4, z: wn.z } };
         }
       }
     }
@@ -1473,12 +1475,14 @@
     if (ctx.action === 'grab_secret') {
       send({ type: 'grab_secret_egg' });
     } else if (ctx.action === 'grab_wild') {
-      var gNest = C.WILD_NESTS ? C.WILD_NESTS.find(function (w) { return w.id === ctx.nestId; }) : null;
-      var gMon = (gNest && C.getMonsterById) ? C.getMonsterById(gNest.monsterId) : null;
-      if (SFX && SFX.monsterRoar) SFX.monsterRoar(gMon ? gMon.name : '');
-      if (gNest) spawnBurst(gNest.x, 3.6, gNest.z, '#ef4444', 18);
-      state.camShakeUntil = Date.now() + 360;
       send({ type: 'grab_wild_egg', nestId: ctx.nestId, chosenEggId: ctx.chosenEggId, chosenEggScale: ctx.chosenEggScale || 1.0 });
+      state.camShakeUntil = Date.now() + 360;
+      try {
+        var gNest = C.WILD_NESTS ? C.WILD_NESTS.find(function (w) { return w.id === ctx.nestId; }) : null;
+        var gMon = (gNest && C.getMonsterById) ? C.getMonsterById(gNest.monsterId) : null;
+        if (SFX && SFX.monsterRoar) SFX.monsterRoar(gMon ? gMon.name : '');
+        if (gNest) spawnBurst(gNest.x, 3.6, gNest.z, '#ef4444', 18);
+      } catch (_e) {}
     } else if (ctx.action === 'steal') {
       send({ type: 'steal_egg', ownerId: ctx.ownerId, eggUid: ctx.eggUid });
     } else if (ctx.action === 'catch') {
