@@ -239,6 +239,7 @@
       centerEgg.userData.sizeTag = ''; centerEgg.userData.eggScale = 1.12;
       var lbl = M.makeEggSprite('Lv.' + eggDef.level + ' (Pick Egg!)', 'rgba(127,29,29,0.9)', '#fde047');
       lbl.position.y = 3.15;
+      lbl.frustumCulled = false;
       centerEgg.add(lbl);
       eggMesh.add(centerEgg);
       eggNodes.push(centerEgg);
@@ -259,6 +260,7 @@
         ce.userData.sizeTag = co.tag; ce.userData.eggScale = co.sc;
         var cWkg = C.getEggWeightKg ? C.getEggWeightKg(cDef, co.sc) : Number((co.sc * 2.5).toFixed(1)); var cLbl = M.makeEggSprite(co.tag + 'Lv.' + cDef.level + ' (' + cWkg + ' kg)', co.tag ? 'rgba(180,83,9,0.92)' : 'rgba(15,23,42,0.82)', co.tag ? '#fef08a' : '#e2e8f0');
         cLbl.position.y = 2.0 + co.sc * 0.75;
+        cLbl.frustumCulled = false;
         ce.add(cLbl);
         eggMesh.add(ce);
         eggNodes.push(ce);
@@ -1114,6 +1116,7 @@
           mesh.position.set(off.x, 0.45, off.z);
           var lbl = M.makeEggSprite('...', 'rgba(15,23,42,0.82)', C.RARITIES[eggDef.rarity].color);
           lbl.position.y = 2.65;
+          lbl.frustumCulled = false;
           mesh.add(lbl);
           mesh.userData.labelSprite = lbl;
           ud.eggContainer.add(mesh);
@@ -2063,6 +2066,7 @@
       var onPad = null;
       var padMult = 0;
       var padLabel = '';
+      var onEventPad = false;
       var tmOffC = C.WORLD.baseTreadmillOffset || { x: 8.2, z: 14.8 };
       var bIdxC = state.baseIndex >= 0 ? state.baseIndex : 0;
       var bsScC = (baseStructures[bIdxC] && baseStructures[bIdxC].scale) ? baseStructures[bIdxC].scale.x : 1.20;
@@ -2080,10 +2084,11 @@
         if (_evTmActive) {
           for (var pi = 0; pi < C.SPEED_TRACK.treadmillPos.length; pi++) {
             var pd = C.SPEED_TRACK.treadmillPos[pi];
-            if (Math.hypot(state.localPos.x - pd.x, state.localPos.z - pd.z) <= 4.6) {
+            if (Math.hypot(state.localPos.x - pd.x, state.localPos.z - pd.z) <= 5.2) {
               onPad = pd;
               padMult = pd.mult;
               padLabel = pd.label;
+              onEventPad = !!pd.isTimedEvent;
               break;
             }
           }
@@ -2122,7 +2127,11 @@
           var tmLvNow = (state.profile && state.profile.upgrades && state.profile.upgrades.treadmill) || 0;
           var baseRateNow = getTmRatePerSec(tmLvNow);
           var baseMultNow = C.getBaseTreadmillMult ? C.getBaseTreadmillMult(tmLvNow) : (2.0 + tmLvNow * 1.25);
-          var actualRatePerSec = padMult > baseMultNow ? Math.round(baseRateNow * (padMult / baseMultNow)) : baseRateNow;
+          var eqTrNow = (state.profile && state.profile.equippedTrail) || null;
+          var trMultNow = C.getTrailMult ? C.getTrailMult(eqTrNow) : 1.0;
+          var actualRatePerSec = onEventPad
+            ? Math.round(baseRateNow * padMult)
+            : (padMult > baseMultNow ? Math.round(baseRateNow * (padMult / baseMultNow)) : baseRateNow);
           state.liveSpeedValue = getCurrentLiveSpeed() + actualRatePerSec * Math.min(0.1, Math.max(0.001, dt));
           var liveBig = C.formatCompact(Math.floor(state.liveSpeedValue));
           if ($('hud-speed-val')) $('hud-speed-val').textContent = liveBig + ' (' + Math.round(getPhysicalSpeedFromLive()) + ' u/s)';
@@ -2131,8 +2140,11 @@
             try { localStorage.setItem('hs_live_speed', String(Math.floor(state.liveSpeedValue))); } catch (e) {}
           }
           if (trainBanner) {
+            var boostTags = [];
+            if (trMultNow > 1) boostTags.push('Trail ' + trMultNow + 'x');
+            if (onEventPad) boostTags.push('Event ' + padMult + 'x');
             trainBanner.style.display = 'block';
-            trainBanner.textContent = '🏃 ⚡ ' + liveBig + ' (+' + C.formatCompact(actualRatePerSec) + '/s)';
+            trainBanner.textContent = '🏃 ⚡ ' + liveBig + ' (+' + C.formatCompact(actualRatePerSec) + '/s' + (boostTags.length ? ' • ' + boostTags.join(' • ') : '') + ')';
           }
           if (!state._lastTrainTick || nowMs - state._lastTrainTick >= 320) {
             send({ type: 'move', x: state.localPos.x, y: state.localPos.y, z: state.localPos.z, rotY: state.localPos.rotY, anim: 'sprint' });
@@ -2690,7 +2702,7 @@
     var eqTr = (state.profile && state.profile.equippedTrail) || null;
     var trM = C.getTrailMult ? C.getTrailMult(eqTr) : 1.0;
     if (lv < TM_SPEED_PER_SEC.length) return Math.round(TM_SPEED_PER_SEC[lv] * trM);
-    return Math.round(TM_SPEED_PER_SEC[TM_SPEED_PER_SEC.length - 1] * Math.pow(1.45, lv - (TM_SPEED_PER_SEC.length - 1)));
+    return Math.round(TM_SPEED_PER_SEC[TM_SPEED_PER_SEC.length - 1] * Math.pow(1.45, lv - (TM_SPEED_PER_SEC.length - 1)) * trM);
   }
   function getBaseTreadmillPose() {
     var bIdx = state.baseIndex >= 0 ? state.baseIndex : 0;
