@@ -1423,19 +1423,30 @@ class GameServer {
   _handleTrainTick(room, player, msg, now) {
     if (player._lastTrainAt && now - player._lastTrainAt < 280) return;
     player._lastTrainAt = now;
-    let mult = 0;
+    const baseMult = Catalog.getBaseTreadmillMult(player.account.upgrades.treadmill || 0);
+    const trailMult = Catalog.getTrailMult ? Catalog.getTrailMult(player.account.equippedTrail) : 1.0;
+    const evActive = (now % 1200000) < 300000;
+    let eventMult = 0;
+    let padMult = 0;
     for (const pad of Catalog.SPEED_TRACK.treadmillPos) {
-      if (Math.hypot(player.x - pad.x, player.z - pad.z) <= 5.5) {
-        mult = Math.max(mult, pad.mult);
+      if (pad.isTimedEvent && !evActive) continue;
+      if (Math.hypot(player.x - pad.x, player.z - pad.z) <= 6.0) {
+        if (pad.isTimedEvent) {
+          eventMult = Math.max(eventMult, pad.mult);
+        } else {
+          padMult = Math.max(padMult, pad.mult);
+        }
       }
     }
-    const tmOff = Catalog.WORLD.baseTreadmillOffset || { x: 6.2, z: 6.2 };
-    const tmPos = Catalog.localToWorld(player.baseIndex, tmOff.x, tmOff.z);
-    if (Math.hypot(player.x - tmPos.x, player.z - tmPos.z) <= 4.5) {
-      mult = Math.max(mult, Catalog.getBaseTreadmillMult(player.account.upgrades.treadmill || 0));
-    }
-    if (mult <= 0) return;
-    const xp = Number((10 * mult).toFixed(1));
+    const tmOff = Catalog.WORLD.baseTreadmillOffset || { x: 8.2, z: 14.8 };
+    const slotsNow = Catalog.getBaseMaxSlots ? Catalog.getBaseMaxSlots(player.account.upgrades.slots || 0) : 8;
+    const baseScale = 1.20 + Math.max(0, slotsNow - 8) * 0.045;
+    const tmPos = Catalog.localToWorld(player.baseIndex, tmOff.x * baseScale, tmOff.z * baseScale);
+    const onBaseTm = Math.hypot(player.x - tmPos.x, player.z - tmPos.z) <= 5.0;
+    if (!onBaseTm && eventMult <= 0 && padMult <= 0) return;
+    const effectiveBase = eventMult > 0 ? baseMult : Math.max(baseMult, padMult);
+    const totalMult = effectiveBase * trailMult * (eventMult > 0 ? eventMult : 1.0);
+    const xp = Number((10 * totalMult).toFixed(1));
     player.anim = player.account.speedLevel >= 20 ? 'sprint' : 'run';
     this._awardSpeedXp(room, player, xp);
   }
