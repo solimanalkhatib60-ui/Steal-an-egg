@@ -1024,6 +1024,28 @@
         }
       }
 
+      // Update compact 3D Treadmill Upgrade Sign next to treadmill
+      if (ud.treadmillUpgradeSign) {
+        var isOwnBaseTm = owner.id === state.playerId;
+        var tmUpLv = (owner.base && owner.base.treadmillLevel) || 0;
+        if (isOwnBaseTm && state.profile && state.profile.upgrades) {
+          tmUpLv = state.profile.upgrades.treadmill || 0;
+        }
+        var nextTmCost = C.getUpgradeCost ? C.getUpgradeCost('treadmill', tmUpLv) : null;
+        var tmTop = nextTmCost !== null ? ('TREADMILL ' + (tmUpLv + 1) + '→' + (tmUpLv + 2)) : ('TREADMILL MAX');
+        var tmSub = nextTmCost !== null ? ('$' + C.formatCompact(nextTmCost) + ' • [E]') : ('Lv.' + (tmUpLv + 1));
+        var tmCol = nextTmCost !== null ? '#22d3ee' : '#4ade80';
+        var tmKey = tmTop + '|' + tmSub;
+        if (ud.lastTmUpKey !== tmKey) {
+          ud.lastTmUpKey = tmKey;
+          if (ud.treadmillUpgradeSign.material && ud.treadmillUpgradeSign.material.map) {
+            ud.treadmillUpgradeSign.material.map.dispose();
+          }
+          ud.treadmillUpgradeSign.material.map = M.makeSignTexture(tmTop, tmSub, tmCol);
+          ud.treadmillUpgradeSign.material.needsUpdate = true;
+        }
+      }
+
       // Pedestal visibility based on expansion level
       for (var p = 0; p < ud.pedestals.length; p++) {
         ud.pedestals[p].visible = p < owner.maxSlots;
@@ -1306,6 +1328,30 @@
       }
     }
 
+    // 4b. Compact 3D Treadmill Upgrade Sign right next to own treadmill
+    if (!best && state.baseIndex >= 0 && C.localToWorld) {
+      var tmOffU = C.WORLD.baseTreadmillOffset || { x: 8.2, z: 14.8 };
+      var bsScTU = (baseStructures[state.baseIndex] && baseStructures[state.baseIndex].scale) ? baseStructures[state.baseIndex].scale.x : 1.20;
+      var tmUpW = C.localToWorld(state.baseIndex, (tmOffU.x + 4.4) * bsScTU, (tmOffU.z - 0.6) * bsScTU);
+      if (Math.hypot(px - tmUpW.x, pz - tmUpW.z) <= 7.5) {
+        var curTmLv = (state.profile && state.profile.upgrades && state.profile.upgrades.treadmill) || 0;
+        var tmCostS = C.getUpgradeCost ? C.getUpgradeCost('treadmill', curTmLv) : null;
+        if (tmCostS !== null) {
+          best = {
+            label: '⬆ Upgrade Treadmill Lv.' + (curTmLv + 1) + '→' + (curTmLv + 2) + ' ($' + C.formatCompact(tmCostS) + ') [E]',
+            action: 'upgrade_treadmill',
+            worldPos: { x: tmUpW.x, y: 4.1, z: tmUpW.z },
+          };
+        } else {
+          best = {
+            label: '✅ Treadmill MAX (Lv.' + (curTmLv + 1) + ')',
+            action: 'upgrade_treadmill',
+            worldPos: { x: tmUpW.x, y: 4.1, z: tmUpW.z },
+          };
+        }
+      }
+    }
+
     // 5. Leaderboard Stand only (extra central shops removed)
     if (!best && Math.hypot(px - C.WORLD.leaderboardPos.x, pz - C.WORLD.leaderboardPos.z) <= C.WORLD.shopRange) {
       best = { label: '🏆 Leaderboard [E]', action: 'open_leaderboard' };
@@ -1397,6 +1443,15 @@
       send({ type: 'buy_upgrade', upgradeId: 'slots' });
       spawnBurst(state.localPos.x, 2.0, state.localPos.z, '#facc15', 22);
       showToast('🏠 تم تكبير البيت! السعة الآن ' + (uSlots + 2) + ' حيوان', 'success');
+    } else if (ctx.action === 'upgrade_treadmill') {
+      var tLv = (state.profile && state.profile.upgrades && state.profile.upgrades.treadmill) || 0;
+      var tCost = C.getUpgradeCost ? C.getUpgradeCost('treadmill', tLv) : null;
+      if (tCost === null) { showToast('السير وصل للحد الأقصى!', 'info'); return; }
+      var tCash = (state.profile && state.profile.cash) || 0;
+      if (tCash < tCost) { showToast('تحتاج $' + C.formatCompact(tCost) + ' لتطوير السير (Lv.' + (tLv + 1) + '→' + (tLv + 2) + ')', 'warn'); return; }
+      send({ type: 'buy_upgrade', upgradeId: 'treadmill' });
+      spawnBurst(state.localPos.x, 2.0, state.localPos.z, '#22d3ee', 20);
+      showToast('🏃 تم تطوير السير إلى Lv.' + (tLv + 2) + '!', 'success');
     } else if (ctx.action === 'open_upgrades') {
       openModal('upgrades');
     } else if (ctx.action === 'open_leaderboard') {
