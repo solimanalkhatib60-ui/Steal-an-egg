@@ -72,7 +72,7 @@ class Room {
         lastAttackAt: 0,
         attackUntil: 0,
         patrolAngle: Math.random() * Math.PI * 2,
-        speed: Number((def.speed * 1.28).toFixed(2)),
+        speed: Number(def.speed.toFixed(2)),
         detectRange: Math.round(def.detectRange * 1.22),
         knockback: def.knockback,
         launchY: def.launchY,
@@ -502,7 +502,12 @@ class GameServer {
 
     const m = room.monsters.find((x) => x.nestId === nestId);
     if (m) {
-      m.eggRespawnAt = 0;
+      if ((m.eggsLeft || 0) <= 0) {
+        m.eggAvailable = false;
+        if (!m.eggRespawnAt || m.eggRespawnAt <= now) m.eggRespawnAt = now + 20000;
+      } else {
+        m.eggRespawnAt = 0;
+      }
       m.state = 'return';
       m.targetId = null;
     }
@@ -577,6 +582,15 @@ class GameServer {
         room.broadcast({ type: 'wild_egg_returned', nestId: m.nestId });
       }
 
+      // Guaranteed nest egg respawn & failsafe: NEVER let a nest stay empty permanently!
+      if (m.eggRespawnAt && now >= m.eggRespawnAt) {
+        m.eggsLeft = m.maxEggs || 5;
+        m.eggAvailable = true;
+        m.eggRespawnAt = 0;
+      } else if (!m.eggAvailable && !m.eggRespawnAt && !m.droppedEgg) {
+        m.eggRespawnAt = now + 20000;
+      }
+
       // If sleeping peacefully and egg is still in nest, STAY ASLEEP until stolen!
       if (!m.awake && m.eggAvailable && !m.droppedEgg) {
         m.state = 'sleep';
@@ -630,9 +644,7 @@ class GameServer {
         const dx = tx - m.x;
         const dz = tz - m.z;
         const d = Math.hypot(dx, dz) || 0.001;
-        let spd = m.speed;
-        if (m.intelligence === 'accelerate' && d > 8) spd *= 1.12;
-        if (m.intelligence === 'intercept' && d > 6) spd *= 1.18;
+        const spd = m.speed;
 
         const step = Math.min(d, spd * dt);
         const nx = m.x + (dx / d) * step;
