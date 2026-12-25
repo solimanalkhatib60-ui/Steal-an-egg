@@ -2200,17 +2200,143 @@
         }
       }
 
-      // Upgraded Shop + Level Trail Effect (vivid particles matched to equipped Trail!)
+      // Authentic Roblox-style 3D Ribbon Trail (FaceCamera + Attachment0/1 + Additive Glow + WidthScale/Alpha taper)
       var _eqTrailId = (state.profile && state.profile.equippedTrail) || null;
       var _shopTrail = (_eqTrailId && C.getTrailById) ? C.getTrailById(_eqTrailId) : null;
       var myTrail = _shopTrail || C.getSpeedTrailForLevel(mySpdLv);
-      if (hSpeed > 5) {
-        var _tMult = (_shopTrail && _shopTrail.mult) ? _shopTrail.mult : 1;
-        var _tProb = _tMult >= 5 ? 0.92 : (_tMult >= 2.5 ? 0.78 : (myTrail ? 0.62 : 0.35));
-        if (Math.random() < _tProb) {
-          var _tCol = (myTrail && myTrail.color) ? myTrail.color : '#38bdf8';
-          var _tCnt = _tMult >= 10 ? 3 : (_tMult >= 4 ? 2 : 1);
-          spawnBurst(state.localPos.x, 0.42, state.localPos.z, _tCol, _tCnt);
+      var _tMult = (_shopTrail && _shopTrail.mult) ? _shopTrail.mult : 1;
+      var _tId = (_shopTrail && _shopTrail.id) ? _shopTrail.id : '';
+      var _tColor = (myTrail && myTrail.color) ? myTrail.color : '#38bdf8';
+      var _tMaxPts = _tMult >= 7 ? 38 : (_tMult >= 3 ? 30 : 24);
+      var _tLife = _tMult >= 7 ? 0.85 : (_tMult >= 3 ? 0.68 : 0.55);
+      var _tHalfW = _tMult >= 10 ? 0.78 : (_tMult >= 4 ? 0.62 : 0.48);
+
+      if (!window._robloxTrail && typeof THREE !== 'undefined' && scene) {
+        var _rtGeo = new THREE.BufferGeometry();
+        var _rtMaxV = 42 * 2;
+        var _rtPos = new Float32Array(_rtMaxV * 3);
+        var _rtCol = new Float32Array(_rtMaxV * 3);
+        var _rtIdx = [];
+        for (var _ri = 0; _ri < 41; _ri++) {
+          var _b = _ri * 2;
+          _rtIdx.push(_b, _b + 1, _b + 2, _b + 1, _b + 3, _b + 2);
+        }
+        _rtGeo.setAttribute('position', new THREE.BufferAttribute(_rtPos, 3));
+        _rtGeo.setAttribute('color', new THREE.BufferAttribute(_rtCol, 3));
+        _rtGeo.setIndex(_rtIdx);
+        var _rtMat = new THREE.MeshBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        var _rtMesh = new THREE.Mesh(_rtGeo, _rtMat);
+        _rtMesh.frustumCulled = false;
+        _rtMesh.renderOrder = 10;
+        scene.add(_rtMesh);
+        window._robloxTrail = {
+          geo: _rtGeo, pos: _rtPos, col: _rtCol, mesh: _rtMesh,
+          pts: [], tmpC: new THREE.Color(), tmpC2: new THREE.Color(),
+        };
+      }
+
+      if (window._robloxTrail) {
+        var _rt = window._robloxTrail;
+        var _tSec = nowMs * 0.001;
+        // Record new Attachment point behind the player while moving or running on treadmill
+        if (hSpeed > 3.5 || state.isTraining) {
+          var _backX = state.localPos.x - Math.sin(state.localPos.rotY || 0) * 0.35;
+          var _backZ = state.localPos.z - Math.cos(state.localPos.rotY || 0) * 0.35;
+          var _backY = (state.localPos.y || 0) + 1.45;
+          var _head = _rt.pts[0];
+          if (!_head || Math.hypot(_backX - _head.x, _backZ - _head.z) >= 0.14 || state.isTraining) {
+            _rt.pts.unshift({ x: _backX, y: _backY, z: _backZ, t: _tSec });
+            if (_rt.pts.length > _tMaxPts) _rt.pts.length = _tMaxPts;
+          }
+          // Subtle sparkles for Epic+ trails (mult >= 3)
+          if (_tMult >= 3 && Math.random() < 0.32) {
+            spawnBurst(_backX + (Math.random() - 0.5) * 0.9, _backY + (Math.random() - 0.5) * 0.7, _backZ + (Math.random() - 0.5) * 0.9, _tColor, 1);
+          }
+        }
+        // Expire old segments based on Lifetime
+        while (_rt.pts.length > 0 && (_tSec - _rt.pts[_rt.pts.length - 1].t) > _tLife) {
+          _rt.pts.pop();
+        }
+        // If standing on treadmill, stream points backward smoothly so the ribbon still flows!
+        if (state.isTraining && _rt.pts.length >= 2) {
+          var _fBx = Math.sin(state.localPos.rotY || 0);
+          var _fBz = Math.cos(state.localPos.rotY || 0);
+          for (var _si = 1; _si < _rt.pts.length; _si++) {
+            _rt.pts[_si].x -= _fBx * dt * 10.5;
+            _rt.pts[_si].z -= _fBz * dt * 10.5;
+          }
+        }
+        var _nPts = _rt.pts.length;
+        if (_nPts >= 2 && camera) {
+          _rt.mesh.visible = true;
+          var _camX = camera.position.x, _camY = camera.position.y, _camZ = camera.position.z;
+          // ColorSequence gradient endpoints per Trail
+          var _isRainbow = _tId === 'divine' || _tId === 'rainbow';
+          var _isGalaxy = _tId === 'galaxy';
+          var _isSecret = _tId === 'secret';
+          var _isEternal = _tId === 'eternal';
+          var _isMoon = _tId === 'moonbloom';
+          var _isAlien = _tId === 'alien';
+          _rt.tmpC.set(_tColor);
+          if (_isGalaxy) _rt.tmpC2.set('#f472b6');
+          else if (_isSecret) _rt.tmpC2.set('#fde047');
+          else if (_isEternal) _rt.tmpC2.set('#ffffff');
+          else if (_isMoon) _rt.tmpC2.set('#38bdf8');
+          else if (_isAlien) _rt.tmpC2.set('#a3e635');
+          else _rt.tmpC2.set('#ffffff');
+
+          for (var _pi = 0; _pi < _nPts; _pi++) {
+            var _pt = _rt.pts[_pi];
+            var _age = Math.max(0, Math.min(1, (_tSec - _pt.t) / _tLife));
+            var _u = _nPts > 1 ? (_pi / (_nPts - 1)) : 0;
+            var _fade = Math.pow(1 - Math.max(_age, _u), 1.35);
+            var _w = _tHalfW * (1 - _u * 0.92);
+
+            // Tangent direction along the ribbon
+            var _pPrev = _rt.pts[Math.max(0, _pi - 1)];
+            var _pNext = _rt.pts[Math.min(_nPts - 1, _pi + 1)];
+            var _tx = _pNext.x - _pPrev.x, _ty = _pNext.y - _pPrev.y, _tz = _pNext.z - _pPrev.z;
+            if (_tx * _tx + _ty * _ty + _tz * _tz < 0.0001) { _tx = 0; _ty = 0; _tz = 1; }
+            // FaceCamera perpendicular vector = tangent × toCamera
+            var _cx = _camX - _pt.x, _cy = _camY - _pt.y, _cz = _camZ - _pt.z;
+            var _sx = _ty * _cz - _tz * _cy;
+            var _sy = _tz * _cx - _tx * _cz;
+            var _sz = _tx * _cy - _ty * _cx;
+            var _slen = Math.hypot(_sx, _sy, _sz) || 1;
+            _sx = (_sx / _slen) * _w;
+            _sy = (_sy / _slen) * _w;
+            _sz = (_sz / _slen) * _w;
+
+            var _vi = _pi * 6;
+            _rt.pos[_vi]     = _pt.x + _sx; _rt.pos[_vi + 1] = _pt.y + _sy; _rt.pos[_vi + 2] = _pt.z + _sz;
+            _rt.pos[_vi + 3] = _pt.x - _sx; _rt.pos[_vi + 4] = _pt.y - _sy; _rt.pos[_vi + 5] = _pt.z - _sz;
+
+            var _r, _g, _b;
+            if (_isRainbow) {
+              var _hue = ((_tSec * 0.8 + _u * 0.9) % 1);
+              _rt.tmpC.setHSL(_hue, 1.0, 0.62);
+              _r = _rt.tmpC.r * _fade; _g = _rt.tmpC.g * _fade; _b = _rt.tmpC.b * _fade;
+            } else {
+              var _mix = Math.min(1, _u * 1.15);
+              _r = (_rt.tmpC2.r * (1 - _mix) * 0.45 + _rt.tmpC.r * (0.55 + _mix * 0.45)) * _fade;
+              _g = (_rt.tmpC2.g * (1 - _mix) * 0.45 + _rt.tmpC.g * (0.55 + _mix * 0.45)) * _fade;
+              _b = (_rt.tmpC2.b * (1 - _mix) * 0.45 + _rt.tmpC.b * (0.55 + _mix * 0.45)) * _fade;
+            }
+            _rt.col[_vi]     = _r; _rt.col[_vi + 1] = _g; _rt.col[_vi + 2] = _b;
+            _rt.col[_vi + 3] = _r; _rt.col[_vi + 4] = _g; _rt.col[_vi + 5] = _b;
+          }
+          _rt.geo.setDrawRange(0, (_nPts - 1) * 6);
+          _rt.geo.attributes.position.needsUpdate = true;
+          _rt.geo.attributes.color.needsUpdate = true;
+        } else {
+          _rt.mesh.visible = false;
         }
       }
 
