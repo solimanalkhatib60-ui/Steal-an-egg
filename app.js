@@ -517,14 +517,15 @@
     var bar = $('egg-hotbar');
     if (!bar) return;
     var inv = (state.profile && state.profile.inventoryEggs) || [];
-    if (!state.inRoom || inv.length === 0) {
+    var storedPets = ((state.profile && state.profile.creatures) || []).filter(function (c) { return !!c.stored; });
+    if (!state.inRoom || (inv.length === 0 && storedPets.length === 0)) {
       bar.style.display = 'none';
       bar.innerHTML = '';
       return;
     }
     bar.style.display = 'flex';
     bar.innerHTML = '';
-    inv.slice(0, 8).forEach(function (item) {
+    inv.slice(0, 6).forEach(function (item) {
       var egg = C.getEggById(item.eggId);
       if (!egg) return;
       var rar = C.RARITIES[egg.rarity] || { color: '#94a3b8' };
@@ -533,6 +534,20 @@
       btn.style.borderColor = rar.color;
       btn.innerHTML = '<span class="hb-emoji">🥚</span><span>Lv.' + egg.level + '</span><span class="hb-sub">ضعها هنا</span>';
       btn.onclick = function () { placeEggAtPlayerSpot(item.uid); };
+      bar.appendChild(btn);
+    });
+    storedPets.slice(0, 6).forEach(function (cr) {
+      var cDef = C.getCreatureById(cr.creatureId);
+      if (!cDef) return;
+      var rar = C.RARITIES[cDef.rarity] || { color: '#94a3b8' };
+      var btn = document.createElement('button');
+      btn.className = 'hotbar-slot';
+      btn.style.borderColor = rar.color;
+      btn.style.background = 'rgba(15,23,42,0.92)';
+      btn.innerHTML = '<span class="hb-emoji">🐾</span><span>' + cDef.name.slice(0, 10) + '</span><span class="hb-sub">محفوظ (ضعه بالبيت)</span>';
+      btn.onclick = function () {
+        send({ type: 'place_stored_pet', creatureUid: cr.uid });
+      };
       bar.appendChild(btn);
     });
   }
@@ -1161,6 +1176,7 @@
       // Sync creatures
       var seenCr = {};
       owner.creatures.forEach(function (crObj) {
+        if (crObj.stored) return; // Stored in bottom hotbar until space opens in the house!
         seenCr[crObj.uid] = true;
         var cm = ud.creatureMeshes[crObj.uid];
         if (!cm) {
@@ -1185,6 +1201,7 @@
             crLbl.scale.set(3.4, 0.88, 1);
             cm.add(crLbl);
             cm.userData.incomeVal = crInc;
+            cm.traverse(function (ch) { ch.frustumCulled = false; });
             ud.creatureContainer.add(cm);
             ud.creatureMeshes[crObj.uid] = cm;
           }
