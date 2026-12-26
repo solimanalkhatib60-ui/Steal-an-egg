@@ -635,6 +635,26 @@
 
     var finalScale = (customScale || 1) * Math.min(1.45, Math.max(0.76, (crDef.scale || 1) * 0.72));
     group.scale.setScalar(finalScale);
+    group.visible = true;
+    group.frustumCulled = false;
+    group.renderOrder = 3;
+    group.traverse(function (ch) {
+      ch.visible = true;
+      ch.frustumCulled = false;
+      if (ch.isMesh) {
+        ch.renderOrder = 3;
+        if (ch.geometry && typeof ch.geometry.computeBoundingSphere === 'function') {
+          ch.geometry.computeBoundingSphere();
+        }
+        if (ch.material && !ch.material.transparent) {
+          ch.material.side = THREE.DoubleSide;
+          ch.material.depthWrite = true;
+          ch.material.colorWrite = true;
+          ch.material.opacity = 1.0;
+          ch.material.needsUpdate = true;
+        }
+      }
+    });
     group.userData = { creatureDef: crDef, body: body };
     return group;
   }
@@ -2170,6 +2190,13 @@
           child.material = child.material.clone();
           child.material.emissive = new THREE.Color(mut.emissive || mut.color);
           child.material.emissiveIntensity = mut.id === 'glitched' ? 0.65 : mut.id === 'void' ? 0.55 : 0.35;
+          if (!child.material.transparent) {
+            child.material.side = THREE.DoubleSide;
+            child.material.depthWrite = true;
+            child.material.colorWrite = true;
+            child.material.opacity = 1.0;
+          }
+          child.material.needsUpdate = true;
         }
       });
     }
@@ -2184,6 +2211,9 @@
       halo.userData.isAura = true;
       mesh.add(halo);
     }
+    mesh.visible = true;
+    mesh.frustumCulled = false;
+    mesh.traverse(function (ch) { ch.frustumCulled = false; });
     return mesh;
   }
 
