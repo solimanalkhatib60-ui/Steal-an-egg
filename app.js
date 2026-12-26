@@ -2170,7 +2170,7 @@
           var actualRatePerSec = onEventPad
             ? Math.round(baseRateNow * padMult)
             : (padMult > baseMultNow ? Math.round(baseRateNow * (padMult / baseMultNow)) : baseRateNow);
-          state.liveSpeedValue = getCurrentLiveSpeed() + actualRatePerSec * Math.min(0.1, Math.max(0.001, dt));
+          state.liveSpeedValue = getCurrentLiveSpeed() + actualRatePerSec * Math.min(0.05, Math.max(0.001, dt));
           var liveBig = C.formatCompact(Math.floor(state.liveSpeedValue));
           if ($('hud-speed-val')) $('hud-speed-val').textContent = liveBig + ' (' + Math.round(getPhysicalSpeedFromLive()) + ' u/s)';
           if (!state._lastSpeedSave || nowMs - state._lastSpeedSave >= 1000) {
