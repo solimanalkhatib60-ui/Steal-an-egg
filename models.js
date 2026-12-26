@@ -2146,6 +2146,14 @@
       pedestals: pedestals, eggContainer: eggContainer, creatureContainer: creatureContainer,
       eggMeshes: {}, creatureMeshes: {},
     };
+    // Fix disappearing eggs, gate & shield when rotating camera left/right (non-uniform base scale)
+    root.frustumCulled = false;
+    root.traverse(function (ch) {
+      ch.frustumCulled = false;
+      if (ch.isMesh && ch.geometry && typeof ch.geometry.computeBoundingSphere === 'function') {
+        ch.geometry.computeBoundingSphere();
+      }
+    });
     return root;
   }
 
