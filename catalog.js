@@ -213,9 +213,9 @@
     trackXpMult: 2.5,
     highwayHalfWidth: 13.5,
     routes: [
-      { id: 'starter',    name: 'Safe Avenue Lane',   zMin: 205,   zMax: 360,  xpMult: 2.2, color: '#0ea5e9', minSpeedLevel: 1 },
-      { id: 'highway',    name: 'Mid Biome Highway',  zMin: -4715, zMax: 205,  xpMult: 3.5, color: '#f59e0b', minSpeedLevel: 10 },
-      { id: 'expedition', name: 'Deep Apex Runway',   zMin: -8780, zMax: -2500, xpMult: 7.5, color: '#a855f7', minSpeedLevel: 35 },
+      { id: 'starter',    name: 'Safe Avenue Lane',   zMin: 205,   zMax: 360,   xpMult: 2.2, color: '#475569', minSpeedLevel: 1 },
+      { id: 'highway',    name: 'Mid Biome Highway',  zMin: -2500, zMax: 205,   xpMult: 3.5, color: '#475569', minSpeedLevel: 10 },
+      { id: 'expedition', name: 'Deep Apex Runway',   zMin: -8780, zMax: -2500, xpMult: 7.5, color: '#475569', minSpeedLevel: 35 },
     ],
     treadmillPos: [
       { x: 0, z: 278, mult: 2.5, label: 'EVENT TREADMILL 2.5x', isTimedEvent: true, onMs: 300000, offMs: 900000 },
