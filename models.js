@@ -1595,36 +1595,206 @@
     var dummy = new THREE.Object3D();
     var colorTmp = new THREE.Color();
 
-    // 1. 220 Biome-tinted trees along the left & right flanks (|x| = 20..62)
-    var treeCount = 360;
-    var trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.55, 0.8, 4.4, 6), new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.92 }), treeCount);
-    var crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(3.5, 7.6, 6), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 }), treeCount);
-    var tp = 0;
-    for (var t = 0; t < treeCount; t++) {
-      var side = t % 2 === 0 ? -1 : 1;
-      var tz = 195 - (t / treeCount) * 2210;
-      var tx = side * (22 + seedRand(t * 3.7) * 38);
-      if (Math.abs(tx - 38) < 12 && (tz < -90 && tz > -920)) { /* keep clear of nests gently */ tx = side * 58; }
-      var sT = 0.85 + seedRand(t * 9.1) * 0.85;
-      dummy.position.set(tx, 2.2 * sT, tz); dummy.scale.setScalar(sT); dummy.rotation.set(0, seedRand(t) * 3, 0); dummy.updateMatrix();
-      trunks.setMatrixAt(tp, dummy.matrix);
-      dummy.position.set(tx, 6.6 * sT, tz); dummy.updateMatrix();
-      crowns.setMatrixAt(tp, dummy.matrix);
-      var bz = C.ZONES.find(function (z) { return tz <= z.zMax && tz >= z.zMin; }) || C.ZONES[0];
-      colorTmp.set((biomeStyle[bz.id] || biomeStyle.meadow).tree);
-      crowns.setColorAt(tp, colorTmp);
-      tp++;
-    }
-    if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-    scene.add(trunks, crowns);
+    // 1. DIVERSE 20-BIOME SCENERY & LANDMARKS spanning the FULL 9km map (z = +200 down to -8795!)
+    var _addBox = function (w, h, d, col, x, y, z, rz, em) {
+      var m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.45 })
+           : new THREE.MeshLambertMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      if (rz) m.rotation.z = rz;
+      scene.add(m);
+    };
+    var _addCyl = function (rt, rb, h, seg, col, x, y, z, em) {
+      var m = new THREE.Mesh(
+        new THREE.CylinderGeometry(rt, rb, h, seg),
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.45 })
+           : new THREE.MeshLambertMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      scene.add(m);
+    };
+    var _addCone = function (r, h, seg, col, x, y, z, em) {
+      var m = new THREE.Mesh(
+        new THREE.ConeGeometry(r, h, seg),
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.5 })
+           : new THREE.MeshLambertMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      scene.add(m);
+    };
+    var _addSph = function (r, col, x, y, z, em) {
+      var m = new THREE.Mesh(
+        new THREE.SphereGeometry(r, 8, 6),
+        em ? new THREE.MeshBasicMaterial({ color: col })
+           : new THREE.MeshLambertMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      scene.add(m);
+    };
+    var _addOct = function (r, col, x, y, z, em) {
+      var m = new THREE.Mesh(
+        new THREE.OctahedronGeometry(r, 0),
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.65 })
+           : new THREE.MeshLambertMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      scene.add(m);
+    };
+    var _addRing = function (r, tube, col, x, y, z, rx) {
+      var m = new THREE.Mesh(
+        new THREE.TorusGeometry(r, tube, 6, 18),
+        new THREE.MeshBasicMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      m.rotation.x = rx !== undefined ? rx : Math.PI / 2;
+      scene.add(m);
+    };
+
+    C.ZONES.forEach(function (bz, zIdx) {
+      var id = bz.id;
+      var zSpan = Math.max(200, bz.zMax - bz.zMin);
+      var countPerSide = 7;
+      for (var pi = 0; pi < countPerSide; pi++) {
+        for (var side = -1; side <= 1; side += 2) {
+          var seed = zIdx * 100 + pi * 11 + (side > 0 ? 5 : 1);
+          var pz = bz.zMax - 32 - (pi / Math.max(1, countPerSide - 1)) * (zSpan - 64);
+          var px = side * (25 + seedRand(seed) * 38);
+          var sc = 0.85 + seedRand(seed + 7) * 0.7;
+
+          if (id === 'meadow') {
+            // Classic green trees + mossy boulders
+            if (pi % 3 === 0) {
+              _addOct(2.4 * sc, '#64748b', px, 1.4 * sc, pz);
+            } else {
+              _addCyl(0.6 * sc, 0.85 * sc, 4.6 * sc, 6, '#78350f', px, 2.3 * sc, pz);
+              _addSph(2.8 * sc, '#22c55e', px, 5.8 * sc, pz);
+              _addSph(2.0 * sc, '#4ade80', px + 1.0, 6.9 * sc, pz);
+            }
+          } else if (id === 'coral') {
+            // Turquoise coral boulders & shoreline reeds
+            if (pi % 2 === 0) {
+              _addCyl(0.2 * sc, 0.35 * sc, 5.2 * sc, 6, '#14b8a6', px, 2.6 * sc, pz, '#0d9488');
+              _addSph(1.5 * sc, '#2dd4bf', px, 5.4 * sc, pz, true);
+            } else {
+              _addOct(2.6 * sc, '#0ea5e9', px, 1.8 * sc, pz, '#0284c7');
+            }
+          } else if (id === 'desert') {
+            // Saguaro cacti & sandstone mini-pyramids (NO leafy trees!)
+            if (pi % 2 === 0) {
+              _addCyl(0.65 * sc, 0.8 * sc, 6.2 * sc, 7, '#16a34a', px, 3.1 * sc, pz);
+              _addBox(0.9 * sc, 2.8 * sc, 0.9 * sc, '#15803d', px + 1.1 * sc, 4.2 * sc, pz, -0.35);
+              _addBox(0.9 * sc, 2.3 * sc, 0.9 * sc, '#15803d', px - 1.1 * sc, 3.6 * sc, pz, 0.35);
+            } else {
+              _addCone(4.8 * sc, 7.5 * sc, 4, '#f59e0b', px, 3.7 * sc, pz);
+            }
+          } else if (id === 'jungle') {
+            // Giant glowing mushrooms & tropical ferns
+            if (pi % 2 === 0) {
+              _addCyl(0.75 * sc, 1.1 * sc, 5.2 * sc, 7, '#fef3c7', px, 2.6 * sc, pz);
+              _addCone(3.8 * sc, 2.6 * sc, 8, '#ec4899', px, 5.9 * sc, pz, '#db2777');
+            } else {
+              _addCyl(0.7 * sc, 1.0 * sc, 6.5 * sc, 6, '#713f12', px, 3.25 * sc, pz);
+              _addBox(5.2 * sc, 0.8 * sc, 5.2 * sc, '#16a34a', px, 6.8 * sc, pz);
+            }
+          } else if (id === 'ember') {
+            // Volcano obsidian spires & glowing lava pools/rocks!
+            if (pi % 2 === 0) {
+              _addCone(3.4 * sc, 10.5 * sc, 5, '#1c1917', px, 5.2 * sc, pz);
+              _addOct(1.4 * sc, '#f97316', px, 10.8 * sc, pz, '#ea580c');
+            } else {
+              _addCyl(3.8 * sc, 4.2 * sc, 0.5, 10, '#ea580c', px, 0.28, pz, '#f97316');
+              _addOct(2.0 * sc, '#292524', px + 1.5, 1.4 * sc, pz);
+            }
+          } else if (id === 'frost') {
+            // Snowmen, ice crystals & frosted peaks!
+            if (pi % 3 === 0) {
+              _addSph(2.0 * sc, '#f8fafc', px, 1.8 * sc, pz);
+              _addSph(1.45 * sc, '#f8fafc', px, 4.2 * sc, pz);
+              _addSph(1.0 * sc, '#f8fafc', px, 5.9 * sc, pz);
+              _addCone(0.28 * sc, 1.1 * sc, 6, '#f97316', px, 5.9 * sc, pz + 1.1 * sc);
+            } else {
+              _addOct(3.2 * sc, '#7dd3fc', px, 3.8 * sc, pz, '#38bdf8');
+              _addCone(1.8 * sc, 6.8 * sc, 5, '#bae6fd', px + 1.8, 3.4 * sc, pz, '#0ea5e9');
+            }
+          } else if (id === 'sky') {
+            // Abyss Ocean giant coral towers & glowing pearl bubbles
+            _addCyl(1.4 * sc, 2.2 * sc, 8.2 * sc, 7, '#0284c7', px, 4.1 * sc, pz, '#0369a1');
+            _addSph(1.9 * sc, '#67e8f9', px, 9.6 * sc, pz, true);
+            _addRing(2.8 * sc, 0.2, '#38bdf8', px, 5.5 * sc, pz);
+          } else if (id === 'storm') {
+            // Prehistoric giant rib-cage bones & boulders
+            _addBox(1.1 * sc, 8.5 * sc, 1.1 * sc, '#e5e7eb', px, 4.0 * sc, pz, side * 0.28);
+            _addBox(1.0 * sc, 6.8 * sc, 1.0 * sc, '#d1d5db', px + side * 2.2, 3.2 * sc, pz + 2.5, side * -0.22);
+            _addOct(2.2 * sc, '#475569', px - side * 2.0, 1.5 * sc, pz);
+          } else if (id === 'astral') {
+            // Stormlands crackling lightning monoliths
+            _addBox(2.2 * sc, 11.5 * sc, 2.2 * sc, '#1e1b4b', px, 5.75 * sc, pz, 0, '#6366f1');
+            _addOct(1.8 * sc, '#facc15', px, 12.6 * sc, pz, '#eab308');
+          } else if (id === 'abyss') {
+            // Cosmic floating ringed planets!
+            _addSph(2.6 * sc, '#8b5cf6', px, 7.2 * sc, pz, true);
+            _addRing(4.2 * sc, 0.35, '#f472b6', px, 7.2 * sc, pz, 1.15);
+            _addCyl(0.8 * sc, 1.4 * sc, 4.2 * sc, 6, '#312e81', px, 2.1 * sc, pz);
+          } else if (id === 'cyber') {
+            // Cherry Blossom pink canopies & glowing lanterns
+            _addCyl(0.65 * sc, 0.9 * sc, 5.6 * sc, 6, '#57534e', px, 2.8 * sc, pz);
+            _addSph(3.2 * sc, '#f472b6', px, 6.6 * sc, pz);
+            _addSph(2.2 * sc, '#fbcfe8', px + 1.4, 7.5 * sc, pz);
+            _addSph(0.75 * sc, '#fef08a', px, 4.2 * sc, pz + 1.8, true);
+          } else if (id === 'nova') {
+            // Titan Temple ancient marble columns & golden braziers
+            _addCyl(1.5 * sc, 1.7 * sc, 11.0 * sc, 8, '#e2e8f0', px, 5.5 * sc, pz);
+            _addBox(4.0 * sc, 1.1 * sc, 4.0 * sc, '#cbd5e1', px, 11.2 * sc, pz);
+            _addOct(1.5 * sc, '#facc15', px, 13.0 * sc, pz, '#f59e0b');
+          } else if (id === 'shadow') {
+            // Shadow Canyon dark jagged rock spires & violet shards
+            _addCone(3.6 * sc, 12.0 * sc, 4, '#0f172a', px, 6.0 * sc, pz);
+            _addOct(1.8 * sc, '#a855f7', px, 9.2 * sc, pz + 2.4, '#7e22ce');
+          } else if (id === 'glacier') {
+            // Crystal Glacier towering translucent-look blue prisms
+            _addOct(3.8 * sc, '#38bdf8', px, 4.5 * sc, pz, '#0284c7');
+            _addCone(2.0 * sc, 10.2 * sc, 6, '#7dd3fc', px + 2.1, 5.1 * sc, pz, '#0ea5e9');
+          } else if (id === 'dragon_peak') {
+            // Dragon Summit curved obsidian horns & flame pillars
+            _addCone(2.8 * sc, 11.0 * sc, 5, '#450a0a', px, 5.5 * sc, pz, '#dc2626');
+            _addSph(1.6 * sc, '#f97316', px, 11.5 * sc, pz, true);
+          } else if (id === 'infinity') {
+            // Infinity Void floating neon portals/rings
+            _addRing(4.2 * sc, 0.45, '#a855f7', px, 6.4 * sc, pz, 0.15);
+            _addRing(2.8 * sc, 0.3, '#22d3ee', px, 6.4 * sc, pz, Math.PI / 2);
+            _addOct(1.4 * sc, '#f472b6', px, 6.4 * sc, pz, '#db2777');
+          } else if (id === 'neon_lab') {
+            // Neon Labyrinth glowing cyan/magenta tech towers
+            _addBox(2.4 * sc, 10.0 * sc, 2.4 * sc, '#0f172a', px, 5.0 * sc, pz, 0, pi % 2 === 0 ? '#06b6d4' : '#ec4899');
+            _addBox(3.4 * sc, 0.55, 3.4 * sc, pi % 2 === 0 ? '#22d3ee' : '#f472b6', px, 10.2 * sc, pz, 0, pi % 2 === 0 ? '#22d3ee' : '#f472b6');
+          } else if (id === 'celestial') {
+            // Celestial Gardens white-gold arches & floating suns
+            _addCyl(1.1 * sc, 1.3 * sc, 9.0 * sc, 8, '#fefce8', px, 4.5 * sc, pz);
+            _addSph(2.0 * sc, '#fde047', px, 10.4 * sc, pz, true);
+            _addRing(3.0 * sc, 0.2, '#facc15', px, 10.4 * sc, pz, 0.5);
+          } else if (id === 'solar_core') {
+            // Solar Core blazing golden spikes
+            _addCone(3.0 * sc, 12.0 * sc, 5, '#ea580c', px, 6.0 * sc, pz, '#f59e0b');
+            _addSph(2.1 * sc, '#fef08a', px, 12.5 * sc, pz, true);
+          } else {
+            // Omega Horizon grand obelisks & crowns
+            _addBox(2.8 * sc, 13.5 * sc, 2.8 * sc, '#18181b', px, 6.75 * sc, pz, 0, '#f472b6');
+            _addRing(3.6 * sc, 0.3, '#facc15', px, 14.0 * sc, pz);
+            _addOct(1.9 * sc, '#2dd4bf', px, 15.6 * sc, pz, '#14b8a6');
+          }
+        }
+      }
+    });
 
     // 2. 64 Roadside glowing lanterns flanking the entire straight highway
-    var lCount = 112;
-    var lPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.24, 5.4, 6), new THREE.MeshStandardMaterial({ color: '#1e293b' }), lCount);
+    var lCount = 220;
+    var lPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.24, 5.4, 6), new THREE.MeshLambertMaterial({ color: '#1e293b' }), lCount);
     var lBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 8, 8), new THREE.MeshBasicMaterial({ color: '#fef08a' }), lCount);
     for (var li = 0; li < lCount; li++) {
       var lSide = li % 2 === 0 ? -1 : 1;
-      var lz = 340 - Math.floor(li / 2) * 42;
+      var lz = 340 - Math.floor(li / 2) * 84;
       dummy.position.set(lSide * 15.2, 2.7, lz); dummy.scale.setScalar(1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
       lPosts.setMatrixAt(li, dummy.matrix);
       dummy.position.set(lSide * 15.2, 5.6, lz); dummy.updateMatrix();
