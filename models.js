@@ -724,11 +724,12 @@
 
     // Carry socket above head
     var carrySocket = new THREE.Group();
-    carrySocket.position.set(0, 3.05, 0.18);
+    carrySocket.position.set(0, 3.25, 0.12);
+    carrySocket.frustumCulled = false;
     root.add(carrySocket);
 
     var nameTag = makeNameSprite(name || 'Player', isLocal ? '#fde047' : '#ffffff');
-    nameTag.position.y = 3.65;
+    nameTag.position.y = 5.0;
     root.add(nameTag);
 
     root.userData = {
