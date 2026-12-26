@@ -737,6 +737,14 @@
       carrySocket: carrySocket, carryEggId: null, nameTag: nameTag,
       stridePhase: 0,
     };
+        // Prevent non-uniform base scaling (expScale, 1, expScale) from breaking frustum culling on camera rotation
+    root.frustumCulled = false;
+    root.traverse(function (ch) {
+      ch.frustumCulled = false;
+      if (ch.isMesh && ch.geometry && typeof ch.geometry.computeBoundingSphere === 'function') {
+        ch.geometry.computeBoundingSphere();
+      }
+    });
     return root;
   }
 
@@ -1937,13 +1945,13 @@
       new THREE.BoxGeometry(C.WORLD.gateWidth, 3.8, 0.36),
       new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#d97706', emissiveIntensity: 0.22, transparent: true, opacity: 0.88 })
     );
-    gate.position.set(0, 2.0, d / 2); gate.visible = false; root.add(gate);
+    gate.position.set(0, 2.0, d / 2); gate.visible = false; gate.renderOrder = 2; gate.frustumCulled = false; root.add(gate);
 
     var shield = new THREE.Mesh(
       new THREE.SphereGeometry(13.8, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.14, side: THREE.FrontSide, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
     );
-    shield.position.y = 0.2; shield.renderOrder = 20; shield.visible = false; root.add(shield);
+    shield.position.y = 0.2; shield.renderOrder = 20; shield.frustumCulled = false; shield.visible = false; root.add(shield);
 
     var signMesh = new THREE.Mesh(
       new THREE.BoxGeometry(7.2, 2.0, 0.26),
