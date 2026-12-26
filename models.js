@@ -110,6 +110,7 @@
     ctx.globalAlpha = 1;
 
     var tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
     creatureTexCache[key] = tex;
     return tex;
   }
@@ -440,9 +441,9 @@
     var pTex = getCreatureTexture(crDef.primary, crDef.accent, crDef.texture || 'fur');
     var rar = window.GameCatalog.RARITIES[crDef.rarity] || window.GameCatalog.RARITIES.common;
 
-    var pMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: crDef.texture === 'crystal' ? 0.2 : 0.48, metalness: crDef.texture === 'nebula' ? 0.35 : 0.08 });
-    var sMat = new THREE.MeshStandardMaterial({ color: crDef.secondary, roughness: 0.45, metalness: 0.12 });
-    var aMat = new THREE.MeshStandardMaterial({ color: crDef.accent, emissive: crDef.accent, emissiveIntensity: rar.fxTier >= 4 ? 0.55 : rar.fxTier >= 2 ? 0.22 : 0.08, roughness: 0.28 });
+    var pMat = new THREE.MeshLambertMaterial({ color: crDef.primary || '#ffffff', map: pTex, side: THREE.DoubleSide });
+    var sMat = new THREE.MeshLambertMaterial({ color: crDef.secondary || '#e2e8f0', side: THREE.DoubleSide });
+    var aMat = new THREE.MeshLambertMaterial({ color: crDef.accent || '#facc15', emissive: crDef.accent || '#facc15', emissiveIntensity: rar.fxTier >= 4 ? 0.45 : rar.fxTier >= 2 ? 0.22 : 0.08, side: THREE.DoubleSide });
 
     var body = new THREE.Group();
     group.add(body);
@@ -2188,8 +2189,10 @@
       mesh.traverse(function (child) {
         if (child.isMesh && child.material && child.material.color && child.userData.isAura !== true) {
           child.material = child.material.clone();
-          child.material.emissive = new THREE.Color(mut.emissive || mut.color);
-          child.material.emissiveIntensity = mut.id === 'glitched' ? 0.65 : mut.id === 'void' ? 0.55 : 0.35;
+          if (child.material.emissive) {
+            child.material.emissive = new THREE.Color(mut.emissive || mut.color);
+            child.material.emissiveIntensity = mut.id === 'glitched' ? 0.6 : mut.id === 'void' ? 0.5 : 0.3;
+          }
           if (!child.material.transparent) {
             child.material.side = THREE.DoubleSide;
             child.material.depthWrite = true;
