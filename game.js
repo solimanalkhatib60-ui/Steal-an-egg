@@ -486,7 +486,7 @@ class GameServer {
       playerId: player.id,
       playerName: player.account.displayName,
       nestId: m.nestId,
-      eggId: m.eggId,
+      eggId: chosenId,
       eggName: eggDef ? eggDef.name : 'Wild Egg',
       monsterId: m.monsterId,
       monsterName: mDef ? mDef.name : 'Guardian',
