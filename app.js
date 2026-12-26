@@ -622,7 +622,11 @@
         showToast('🏁 ' + msg.playerName + ' finished #' + msg.place + '! +' + msg.speedReward + ' Speed XP, +$' + msg.cashReward, 'success');
         break;
       case 'wild_egg_grabbed':
+        if (avatarMeshes[msg.playerId] && msg.eggId) {
+          setAvatarCarriedEgg(avatarMeshes[msg.playerId], msg.eggId);
+        }
         if (msg.playerId === state.playerId) {
+          state.carrying = { eggId: msg.eggId, isWild: true, nestId: msg.nestId };
           SFX.alarm();
           showAlert('🚨 ' + msg.monsterName.toUpperCase() + ' IS CHASING YOU! RUN TO SAFE PLAZA OR YOUR BASE!', 6000);
         } else {
@@ -1184,12 +1188,13 @@
           if (crDef) {
             cm = M.createCreatureMesh(crDef, 1.0);
             if (M.applyCreatureVariant) M.applyCreatureVariant(cm, crObj.sizeId, crObj.mutationId, crObj.fusionTier);
-            var co = C.WORLD.creatureOffsets[crObj.slotIndex] || { x: 0, z: -7 };
-            cm.position.set(co.x, 0.2, co.z);
+            var co = C.WORLD.creatureOffsets[crObj.slotIndex] || { x: 0, z: 0 };
+            var safeZ = Math.max(-5.2, Math.min(6.8, co.z));
+            cm.position.set(co.x, 0.2, safeZ);
             cm.userData.baseX = co.x;
-            cm.userData.baseZ = co.z;
+            cm.userData.baseZ = safeZ;
             cm.userData.wx = (Math.random() - 0.5) * 14;
-            cm.userData.wz = -8.2 + Math.random() * 11.5;
+            cm.userData.wz = -5.2 + Math.random() * 11.2;
             cm.userData.waitUntil = 0;
             cm.userData.phase = Math.random() * Math.PI * 2;
             var crInc = C.getCreatureIncome ? C.getCreatureIncome(crObj) : crDef.income;
@@ -1231,8 +1236,13 @@
     if (eggId) {
       var def = C.getEggById(eggId);
       if (def) {
-        var eggM = M.createEggMesh(def, 0.65);
+        var eggM = M.createEggMesh(def, 0.92);
+        eggM.position.set(0, 0.15, 0);
+        eggM.frustumCulled = false;
+        eggM.traverse(function (ch) { ch.frustumCulled = false; });
         socket.add(eggM);
+        socket.visible = true;
+        socket.frustumCulled = false;
       }
     }
   }
@@ -2528,7 +2538,7 @@
           cm.rotation.y = Math.atan2(wdx, wdz);
         } else if (now > (cm.userData.waitUntil || 0)) {
           cm.userData.wx = (Math.random() - 0.5) * 14.5;
-          cm.userData.wz = -8.4 + Math.random() * 11.8;
+          cm.userData.wz = -5.2 + Math.random() * 11.5;
           cm.userData.waitUntil = now + 900 + Math.random() * 2000;
         }
         if (def.anim === 'hop') {
