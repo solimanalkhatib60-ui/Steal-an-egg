@@ -874,6 +874,9 @@ class GameServer {
       case 'sell_creature':
         this._handleSellCreature(room, player, msg);
         break;
+      case 'place_stored_pet':
+        this._handlePlaceStoredPet(room, player, msg);
+        break;
       case 'train_tick':
         this._handleTrainTick(room, player, msg, now);
         break;
@@ -1352,7 +1355,7 @@ class GameServer {
 
     const creatureDef = Catalog.rollCreatureForEgg(egg.eggId);
     const maxSlots = Catalog.getBaseMaxSlots(player.account.upgrades.slots || 0);
-    const usedCreatureSlots = new Set(player.account.creatures.map((c) => c.slotIndex));
+    const usedCreatureSlots = new Set(player.account.creatures.filter((c) => !c.stored && c.slotIndex >= 0).map((c) => c.slotIndex));
     let creatureSlot = -1;
     for (let i = 0; i < maxSlots; i++) {
       if (!usedCreatureSlots.has(i)) {
@@ -1380,15 +1383,14 @@ class GameServer {
       hatchedAt: now,
     };
 
-    // If full, auto-replace only if none free? Better: keep creature in array if under maxBaseSlots or pay instant value
-    let soldForOverflow = 0;
-    if (creatureSlot === -1) {
-      soldForOverflow = creatureDef.value;
-      player.account.cash += soldForOverflow;
-      player.account.totalEarned += soldForOverflow;
-    } else {
-      player.account.creatures.push(creatureObj);
+    // NEVER delete or auto-sell a hatched creature when the base is full! Keep it safely stored in bottom hotbar.
+    const storedInBag = creatureSlot === -1;
+    if (storedInBag) {
+      creatureObj.slotIndex = -1;
+      creatureObj.stored = true;
     }
+    player.account.creatures.push(creatureObj);
+    const soldForOverflow = 0;
 
     const isNew = !player.account.discovered.includes(creatureDef.id);
     if (isNew) player.account.discovered.push(creatureDef.id);
@@ -1415,10 +1417,32 @@ class GameServer {
       mutationId: rolledMut.id,
       fusionTier: 0,
       isNew,
+      storedInBag,
       soldForOverflow,
     });
   }
 
+
+
+  _handlePlaceStoredPet(room, player, msg) {
+    const cr = player.account.creatures.find((c) => c.uid === msg.creatureUid);
+    if (!cr) return;
+    if (!cr.stored && cr.slotIndex >= 0) return;
+    const maxSlots = Catalog.getBaseMaxSlots(player.account.upgrades.slots || 0);
+    const used = new Set(player.account.creatures.filter((c) => !c.stored && c.slotIndex >= 0).map((c) => c.slotIndex));
+    let freeSlot = -1;
+    for (let i = 0; i < maxSlots; i++) {
+      if (!used.has(i)) { freeSlot = i; break; }
+    }
+    if (freeSlot === -1) {
+      player.ws.send({ type: 'error', message: `House is full (${maxSlots}/${maxSlots})! Sell a pet or upgrade your house.` });
+      return;
+    }
+    cr.slotIndex = freeSlot;
+    cr.stored = false;
+    this.db.markDirty();
+    this._sendPrivateProfile(player);
+  }
 
   _handleTrainTick(room, player, msg, now) {
     if (player._lastTrainAt && now - player._lastTrainAt < 280) return;
