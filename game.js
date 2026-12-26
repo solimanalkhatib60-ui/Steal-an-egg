@@ -121,6 +121,7 @@ class Room {
         baseName: p.account.baseName,
         baseTheme: p.account.baseTheme,
         avatarColor: p.avatarColor,
+        gender: p.gender || 'boy',
         x: Number(p.x.toFixed(2)),
         y: Number(p.y.toFixed(2)),
         z: Number(p.z.toFixed(2)),
@@ -1020,6 +1021,7 @@ class GameServer {
         platform,
         baseIndex,
         avatarColor: AVATAR_COLORS[baseIndex % AVATAR_COLORS.length],
+        gender: msg.gender === 'girl' ? 'girl' : 'boy',
         x: spawn.x,
         y: 0,
         z: spawn.z,
@@ -1470,7 +1472,10 @@ class GameServer {
     if (!onBaseTm && eventMult <= 0 && padMult <= 0) return;
     const effectiveBase = eventMult > 0 ? baseMult : Math.max(baseMult, padMult);
     const totalMult = effectiveBase * trailMult * (eventMult > 0 ? eventMult : 1.0);
-    const xp = Number((10 * totalMult).toFixed(1));
+    // Cap per-tick XP gain to prevent runaway multi-level bursts (never jumps straight to 1M!)
+    const maxTickXp = Catalog.getSpeedXpForNextLevel(player.account.speedLevel || 1) * 0.9;
+    const rawXp = 10 * totalMult;
+    const xp = Number(Math.min(rawXp, maxTickXp).toFixed(1));
     player.anim = player.account.speedLevel >= 20 ? 'sprint' : 'run';
     this._awardSpeedXp(room, player, xp);
   }
