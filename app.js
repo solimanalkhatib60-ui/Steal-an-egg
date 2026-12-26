@@ -2252,9 +2252,9 @@
       var _tMult = (_shopTrail && _shopTrail.mult) ? _shopTrail.mult : 1;
       var _tId = (_shopTrail && _shopTrail.id) ? _shopTrail.id : '';
       var _tColor = (myTrail && myTrail.color) ? myTrail.color : '#38bdf8';
-      var _tMaxPts = _tMult >= 7 ? 38 : (_tMult >= 3 ? 30 : 24);
-      var _tLife = _tMult >= 7 ? 0.85 : (_tMult >= 3 ? 0.68 : 0.55);
-      var _tHalfW = _tMult >= 10 ? 0.78 : (_tMult >= 4 ? 0.62 : 0.48);
+      var _tMaxPts = _tMult >= 7 ? 40 : (_tMult >= 3 ? 34 : 28);
+      var _tLife = _tMult >= 7 ? 1.65 : (_tMult >= 3 ? 1.35 : 1.15);
+      var _tHalfW = _tMult >= 10 ? 1.05 : (_tMult >= 4 ? 0.88 : 0.72);
 
       if (!window._robloxTrail && typeof THREE !== 'undefined' && scene) {
         var _rtGeo = new THREE.BufferGeometry();
@@ -2273,7 +2273,7 @@
           vertexColors: true,
           transparent: true,
           opacity: 0.92,
-          blending: THREE.AdditiveBlending,
+          blending: THREE.NormalBlending,
           side: THREE.DoubleSide,
           depthWrite: false,
         });
@@ -2291,7 +2291,7 @@
         var _rt = window._robloxTrail;
         var _tSec = nowMs * 0.001;
         // Record new Attachment point behind the player while moving or running on treadmill
-        if (hSpeed > 3.5 || state.isTraining) {
+        if (hSpeed > 0.6 || state.isTraining) {
           var _backX = state.localPos.x - Math.sin(state.localPos.rotY || 0) * 0.35;
           var _backZ = state.localPos.z - Math.cos(state.localPos.rotY || 0) * 0.35;
           var _backY = (state.localPos.y || 0) + 1.45;
@@ -2332,10 +2332,10 @@
           _rt.tmpC.set(_tColor);
           if (_isGalaxy) _rt.tmpC2.set('#f472b6');
           else if (_isSecret) _rt.tmpC2.set('#fde047');
-          else if (_isEternal) _rt.tmpC2.set('#ffffff');
+          else if (_isEternal) _rt.tmpC2.set('#ef4444');
           else if (_isMoon) _rt.tmpC2.set('#38bdf8');
           else if (_isAlien) _rt.tmpC2.set('#a3e635');
-          else _rt.tmpC2.set('#ffffff');
+          else _rt.tmpC2.copy(_rt.tmpC).multiplyScalar(0.65);
 
           for (var _pi = 0; _pi < _nPts; _pi++) {
             var _pt = _rt.pts[_pi];
@@ -2369,10 +2369,11 @@
               _rt.tmpC.setHSL(_hue, 1.0, 0.62);
               _r = _rt.tmpC.r * _fade; _g = _rt.tmpC.g * _fade; _b = _rt.tmpC.b * _fade;
             } else {
-              var _mix = Math.min(1, _u * 1.15);
-              _r = (_rt.tmpC2.r * (1 - _mix) * 0.45 + _rt.tmpC.r * (0.55 + _mix * 0.45)) * _fade;
-              _g = (_rt.tmpC2.g * (1 - _mix) * 0.45 + _rt.tmpC.g * (0.55 + _mix * 0.45)) * _fade;
-              _b = (_rt.tmpC2.b * (1 - _mix) * 0.45 + _rt.tmpC.b * (0.55 + _mix * 0.45)) * _fade;
+              var _mix = Math.min(1, _u * 1.1);
+              var _bright = 0.35 + 0.65 * Math.pow(1 - _u, 0.7);
+              _r = (_rt.tmpC.r * (1 - _mix) + _rt.tmpC2.r * _mix) * _bright;
+              _g = (_rt.tmpC.g * (1 - _mix) + _rt.tmpC2.g * _mix) * _bright;
+              _b = (_rt.tmpC.b * (1 - _mix) + _rt.tmpC2.b * _mix) * _bright;
             }
             _rt.col[_vi]     = _r; _rt.col[_vi + 1] = _g; _rt.col[_vi + 2] = _b;
             _rt.col[_vi + 3] = _r; _rt.col[_vi + 4] = _g; _rt.col[_vi + 5] = _b;
@@ -2983,11 +2984,16 @@
       th += '</div>';
       bodyEl.innerHTML = th;
       bodyEl.querySelectorAll('[data-buy-trail]').forEach(function (b) {
-        b.onclick = function () { send({ type: 'buy_trail', trailId: b.getAttribute('data-buy-trail') }); };
+        b.onclick = function () {
+          var tid = b.getAttribute('data-buy-trail');
+          if (window._robloxTrail) window._robloxTrail.pts = [];
+          send({ type: 'buy_trail', trailId: tid });
+        };
       });
       bodyEl.querySelectorAll('[data-equip-trail]').forEach(function (b) {
         b.onclick = function () {
           var tid = b.getAttribute('data-equip-trail');
+          if (window._robloxTrail) window._robloxTrail.pts = [];
           if (state.profile) {
             state.profile.equippedTrail = tid;
             var tLvEq = (state.profile.upgrades && state.profile.upgrades.treadmill) || 0;
