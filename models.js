@@ -1490,27 +1490,33 @@
       scene.add(gate);
     });
 
-    // === ONE MASSIVE STRAIGHT GLOWING CENTRAL HIGHWAY (z = +360 -> -955) ===
-    var hwRoutes = C.SPEED_TRACK.routes || [];
+    // === ONE CONTINUOUS STRAIGHT CENTRAL HIGHWAY (z = +360 -> -8780, zero overlap / zero z-fighting) ===
+    var hwMinZ = -8780;
+    var hwMaxZ = 360;
+    var hwLen = hwMaxZ - hwMinZ;
+    var hwMid = (hwMaxZ + hwMinZ) / 2;
+    var hwW = (C.SPEED_TRACK.highwayHalfWidth || 13.5) * 2;
     var dashMat = new THREE.MeshBasicMaterial({ color: '#fef08a', side: THREE.DoubleSide });
-    hwRoutes.forEach(function (rt) {
-      var rLen = Math.abs(rt.zMax - rt.zMin);
-      var rMid = (rt.zMax + rt.zMin) / 2;
-      var strip = new THREE.Mesh(
-        new THREE.BoxGeometry((C.SPEED_TRACK.highwayHalfWidth || 13.5) * 2, 0.14, rLen),
-        new THREE.MeshStandardMaterial({ color: rt.color, emissive: rt.color, emissiveIntensity: 0.18, roughness: 0.48 })
-      );
-      strip.position.set(0, 0.05, rMid);
-      strip.receiveShadow = true;
-      scene.add(strip);
+    var roadMat = new THREE.MeshLambertMaterial({ color: '#475569' });
+    var mainRoad = new THREE.Mesh(new THREE.BoxGeometry(hwW, 0.16, hwLen), roadMat);
+    mainRoad.position.set(0, 0.06, hwMid);
+    mainRoad.receiveShadow = true;
+    scene.add(mainRoad);
+
+    // Subtle crisp side curbs along both edges of the road
+    var curbMat = new THREE.MeshLambertMaterial({ color: '#cbd5e1' });
+    [-hwW / 2 - 0.35, hwW / 2 + 0.35].forEach(function (cx) {
+      var curb = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.24, hwLen), curbMat);
+      curb.position.set(cx, 0.10, hwMid);
+      scene.add(curb);
     });
 
-    // Painted center dashed line every 16 units down the entire 1,315-unit highway!
-    var dashCount = Math.floor(2380 / 16);
+    // Painted center dashed line every 16 units down the ENTIRE highway to -8780!
+    var dashCount = Math.floor((352 - (hwMinZ + 12)) / 16);
     var dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 6.5), dashMat, dashCount);
     var dObj = new THREE.Object3D();
     for (var di = 0; di < dashCount; di++) {
-      dObj.position.set(0, 0.15, 352 - di * 16);
+      dObj.position.set(0, 0.17, 352 - di * 16);
       dObj.rotation.set(-Math.PI / 2, 0, 0);
       dObj.updateMatrix();
       dashes.setMatrixAt(di, dObj.matrix);
