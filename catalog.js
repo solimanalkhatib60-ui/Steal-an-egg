@@ -177,9 +177,8 @@
 
   function _displaySpeedBase(lv) {
     var L = Math.max(1, Number(lv) || 1);
-    var raw = 15 * Math.pow(1.07, L - 1) + (L - 1) * 55;
-    if (L >= 120) raw *= Math.pow(1.03, L - 120);
-    return raw;
+    // Smooth, steady progression — no sudden jump to 1M+!
+    return 15 * Math.pow(1.045, L - 1) + (L - 1) * 55;
   }
 
   function getDisplaySpeedNumber(speedLevel, speedXp) {
