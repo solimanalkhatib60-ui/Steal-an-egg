@@ -661,13 +661,15 @@
   }
 
   // REAL ARTICULATED HIERARCHICAL SKELETAL PLAYER RIG (zero sliding, feet touch y=0!)
-  function createPlayerAvatar(name, color, isLocal) {
+  function createPlayerAvatar(name, color, isLocal, gender) {
+    var isGirl = gender === 'girl';
     var root = new THREE.Group();
-    var shirtMat = new THREE.MeshStandardMaterial({ color: color || '#3b82f6', roughness: 0.36 });
+    var shirtColor = isGirl ? (color === '#3b82f6' ? '#ec4899' : (color || '#ec4899')) : (color || '#3b82f6');
+    var shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.36 });
     var skinMat = new THREE.MeshStandardMaterial({ color: '#fde68a', roughness: 0.48 });
-    var pantsMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.55 });
-    var shoeMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.42 });
-    var hairMat = new THREE.MeshStandardMaterial({ color: isLocal ? '#78350f' : '#0f172a', roughness: 0.65 });
+    var pantsMat = new THREE.MeshStandardMaterial({ color: isGirl ? '#312e81' : '#1e293b', roughness: 0.55 });
+    var shoeMat = new THREE.MeshStandardMaterial({ color: isGirl ? '#f472b6' : '#f8fafc', roughness: 0.42 });
+    var hairMat = new THREE.MeshStandardMaterial({ color: isGirl ? '#4c1d95' : (isLocal ? '#78350f' : '#0f172a'), roughness: 0.62 });
 
     // Pelvis / Hips root pivot (y = 0.96 so feet rest cleanly on y = 0!)
     var hips = new THREE.Group();
@@ -698,6 +700,35 @@
     head.position.y = 0.38; head.castShadow = true; headPivot.add(head);
     var hair = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.26, 0.76), hairMat);
     hair.position.y = 0.68; headPivot.add(hair);
+    if (isGirl) {
+      // Cute long side locks, ponytail & bright bow!
+      var sideL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.74, 0.42), hairMat);
+      sideL.position.set(-0.34, 0.34, -0.1);
+      var sideR = sideL.clone(); sideR.position.x = 0.34;
+      var pony = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.46, 5, 8), hairMat);
+      pony.position.set(0, 0.42, -0.46); pony.rotation.x = 0.45;
+      var bowMat = new THREE.MeshStandardMaterial({ color: '#f472b6', emissive: '#db2777', emissiveIntensity: 0.25 });
+      var bowL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.12), bowMat);
+      bowL.position.set(-0.14, 0.84, -0.05); bowL.rotation.z = 0.3;
+      var bowR = bowL.clone(); bowR.position.x = 0.14; bowR.rotation.z = -0.3;
+      var bowC = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshStandardMaterial({ color: '#fde047' }));
+      bowC.position.set(0, 0.84, -0.04);
+      var cheekMat = new THREE.MeshBasicMaterial({ color: '#fb7185', transparent: true, opacity: 0.55 });
+      var chL = new THREE.Mesh(new THREE.CircleGeometry(0.08, 10), cheekMat);
+      chL.position.set(-0.22, 0.26, 0.365);
+      var chR = chL.clone(); chR.position.x = 0.22;
+      var skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.62, 0.34, 12), shirtMat);
+      skirt.position.y = -0.08; hips.add(skirt);
+      headPivot.add(sideL, sideR, pony, bowL, bowR, bowC, chL, chR);
+    } else {
+      // Cool sporty boy cap visor + spiky hair tuft!
+      var capMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.4 });
+      var capCrown = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.2, 0.78), capMat);
+      capCrown.position.set(0, 0.79, 0);
+      var visor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.34), capMat);
+      visor.position.set(0, 0.72, 0.46);
+      headPivot.add(capCrown, visor);
+    }
     addStylizedEyes(headPivot, 0, 0.42, 0.37, 0.17, 0.085);
 
     // Articulated Arms (Shoulder -> Upper Arm -> Elbow -> Forearm + Hand)
