@@ -955,7 +955,8 @@
         ud.lastSignKey = signKey;
       }
       var tmLv = (owner.base && owner.base.treadmillLevel) || 0;
-      if (ud.treadmillSign && ud.lastTmLevel !== tmLv) {
+      var _signTrailKey = (owner.id === state.playerId && state.profile && state.profile.equippedTrail) ? state.profile.equippedTrail : '';
+      if (ud.treadmillSign && (ud.lastTmLevel !== tmLv || ud.lastTmTrailKey !== _signTrailKey)) {
         var tmPal = [
           { deck: '#0f172a', belt: '#06b6d4', con: '#0ea5e9', trim: '#22d3ee' },
           { deck: '#064e3b', belt: '#10b981', con: '#34d399', trim: '#4ade80' },
@@ -993,6 +994,7 @@
         ud.treadmillSign.material.map = M.makeSignTexture(tmInfo.name, '+' + C.formatCompact(getTmRatePerSec(tmLv)) + '/s SPEED', tmInfo.trim || tp.trim);
         ud.treadmillSign.material.needsUpdate = true;
         ud.lastTmLevel = tmLv;
+        ud.lastTmTrailKey = _signTrailKey;
       }
       var tNowTm = Date.now() * 0.001;
       var tmAnimSpd = 1.0 + tmLv * 0.22;
@@ -2140,11 +2142,15 @@
             try { localStorage.setItem('hs_live_speed', String(Math.floor(state.liveSpeedValue))); } catch (e) {}
           }
           if (trainBanner) {
-            var boostTags = [];
-            if (trMultNow > 1) boostTags.push('Trail ' + trMultNow + 'x');
-            if (onEventPad) boostTags.push('Event ' + padMult + 'x');
+            var baseNoTrail = getTmRatePerSec(tmLvNow, 1.0);
+            var multFormula = '';
+            if (trMultNow > 1 || onEventPad) {
+              multFormula = ' = ' + C.formatCompact(baseNoTrail)
+                + (trMultNow > 1 ? '×' + trMultNow : '')
+                + (onEventPad ? '×' + padMult : '');
+            }
             trainBanner.style.display = 'block';
-            trainBanner.textContent = '🏃 ⚡ ' + liveBig + ' (+' + C.formatCompact(actualRatePerSec) + '/s' + (boostTags.length ? ' • ' + boostTags.join(' • ') : '') + ')';
+            trainBanner.textContent = '🏃 ⚡ ' + liveBig + ' (+' + C.formatCompact(actualRatePerSec) + '/s' + multFormula + ')';
           }
           if (!state._lastTrainTick || nowMs - state._lastTrainTick >= 320) {
             send({ type: 'move', x: state.localPos.x, y: state.localPos.y, z: state.localPos.z, rotY: state.localPos.rotY, anim: 'sprint' });
@@ -2697,10 +2703,10 @@
   }
 
   var TM_SPEED_PER_SEC = [50, 120, 250, 500, 1000, 2000, 4000, 8000, 15000, 28000, 50000, 90000, 160000, 280000, 500000, 850000, 1500000, 2600000, 4500000, 8000000, 14000000, 24000000, 40000000, 70000000, 120000000, 210000000, 360000000, 600000000, 1000000000, 2000000000];
-  function getTmRatePerSec(tmLevel) {
+  function getTmRatePerSec(tmLevel, overrideMult) {
     var lv = Math.max(0, Math.floor(tmLevel || 0));
     var eqTr = (state.profile && state.profile.equippedTrail) || null;
-    var trM = C.getTrailMult ? C.getTrailMult(eqTr) : 1.0;
+    var trM = (typeof overrideMult === 'number') ? overrideMult : (C.getTrailMult ? C.getTrailMult(eqTr) : 1.0);
     if (lv < TM_SPEED_PER_SEC.length) return Math.round(TM_SPEED_PER_SEC[lv] * trM);
     return Math.round(TM_SPEED_PER_SEC[TM_SPEED_PER_SEC.length - 1] * Math.pow(1.45, lv - (TM_SPEED_PER_SEC.length - 1)) * trM);
   }
@@ -2950,7 +2956,22 @@
         b.onclick = function () { send({ type: 'buy_trail', trailId: b.getAttribute('data-buy-trail') }); };
       });
       bodyEl.querySelectorAll('[data-equip-trail]').forEach(function (b) {
-        b.onclick = function () { send({ type: 'equip_trail', trailId: b.getAttribute('data-equip-trail') }); };
+        b.onclick = function () {
+          var tid = b.getAttribute('data-equip-trail');
+          if (state.profile) {
+            state.profile.equippedTrail = tid;
+            var tLvEq = (state.profile.upgrades && state.profile.upgrades.treadmill) || 0;
+            var bNo = getTmRatePerSec(tLvEq, 1.0);
+            var bYes = getTmRatePerSec(tLvEq);
+            var tM = C.getTrailMult ? C.getTrailMult(tid) : 1.0;
+            if (baseStructures[state.baseIndex] && baseStructures[state.baseIndex].userData) {
+              baseStructures[state.baseIndex].userData.lastTmTrailKey = '__FORCE__';
+            }
+            showToast('⚡ السير الآن: +' + C.formatCompact(bYes) + '/s (' + C.formatCompact(bNo) + '×' + tM + ')', 'success');
+          }
+          send({ type: 'equip_trail', trailId: tid });
+          renderModal();
+        };
       });
     } else if (state.activeModal === 'bag') {
       titleEl.textContent = 'My Bag & Placed Eggs';
