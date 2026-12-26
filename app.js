@@ -34,6 +34,7 @@
     camYaw: 0,
     camPitch: 0.42,
     camDist: 16.5,
+    avatarGender: (function () { try { return localStorage.getItem('hs_avatar_gender') === 'girl' ? 'girl' : 'boy'; } catch (e) { return 'boy'; } })(),
     keys: {},
     joyVec: { x: 0, y: 0 },
     carrying: null,
@@ -452,6 +453,7 @@
                 roomCode: state.roomCode,
                 token: state.token,
                 displayName: getChosenName(),
+                gender: state.avatarGender,
                 platform: CG.getPlatform(),
               });
             });
@@ -898,12 +900,19 @@
       }
 
       // Create or update avatar mesh
+      var wantedGender = pl.gender || (pl.id === state.playerId ? state.avatarGender : 'boy');
       var entry = avatarMeshes[pl.id];
+      if (entry && entry.gender !== wantedGender) {
+        scene.remove(entry.group);
+        delete avatarMeshes[pl.id];
+        entry = null;
+      }
       if (!entry) {
-        var grp = M.createPlayerAvatar(pl.name, pl.avatarColor, pl.id === state.playerId);
+        var grp = M.createPlayerAvatar(pl.name, pl.avatarColor, pl.id === state.playerId, wantedGender);
         scene.add(grp);
         entry = {
           group: grp,
+          gender: wantedGender,
           targetX: pl.x,
           targetY: pl.y,
           targetZ: pl.z,
@@ -3422,6 +3431,48 @@
     camZone.addEventListener('touchend', endCam, { passive: true });
     camZone.addEventListener('touchcancel', endCam, { passive: true });
 
+    // Boy / Girl Avatar Selector on Lobby
+    var gBoy = $('gender-boy'), gGirl = $('gender-girl');
+    function setAvatarGender(g) {
+      state.avatarGender = g === 'girl' ? 'girl' : 'boy';
+      try { localStorage.setItem('hs_avatar_gender', state.avatarGender); } catch (e) {}
+      if (gBoy) gBoy.classList.toggle('active', state.avatarGender === 'boy');
+      if (gGirl) gGirl.classList.toggle('active', state.avatarGender === 'girl');
+    }
+    setAvatarGender(state.avatarGender);
+    if (gBoy) gBoy.onclick = function () { setAvatarGender('boy'); };
+    if (gGirl) gGirl.onclick = function () { setAvatarGender('girl'); };
+
+    // Camera Zoom (Mouse Wheel, Two-Finger Pinch, and + / - HUD buttons)
+    function clampCamDist(v) { return Math.max(7.0, Math.min(34.0, v)); }
+    window.addEventListener('wheel', function (e) {
+      if (!state.inRoom || state.activeModal) return;
+      state.camDist = clampCamDist(state.camDist + (e.deltaY > 0 ? 1.8 : -1.8));
+    }, { passive: true });
+    var zIn = $('btn-zoom-in'), zOut = $('btn-zoom-out');
+    if (zIn) zIn.onclick = function () { state.camDist = clampCamDist(state.camDist - 2.6); };
+    if (zOut) zOut.onclick = function () { state.camDist = clampCamDist(state.camDist + 2.6); };
+    var pinchDist0 = 0;
+    camZone.addEventListener('touchstart', function (e) {
+      if (e.touches && e.touches.length === 2) {
+        pinchDist0 = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+    camZone.addEventListener('touchmove', function (e) {
+      if (e.touches && e.touches.length === 2 && pinchDist0 > 0) {
+        var nd = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        state.camDist = clampCamDist(state.camDist - (nd - pinchDist0) * 0.045);
+        pinchDist0 = nd;
+      }
+    }, { passive: true });
+    camZone.addEventListener('touchend', function () { pinchDist0 = 0; }, { passive: true });
+
     // Mobile Independent Left Joystick
     var joyZone = $('joystick-zone');
     var joyKnob = $('joystick-knob');
@@ -3487,7 +3538,7 @@
       state.soloMode = false;
       state.aiPlayers = [];
       connectWebSocket(function () {
-        send({ type: 'create_room', token: state.token, displayName: getChosenName(), platform: CG.getPlatform(), localBackup: loadProfileLocal() });
+        send({ type: 'create_room', token: state.token, displayName: getChosenName(), gender: state.avatarGender, platform: CG.getPlatform(), localBackup: loadProfileLocal() });
       });
     };
     $('btn-join-room').onclick = function () {
@@ -3500,7 +3551,7 @@
         return;
       }
       connectWebSocket(function () {
-        send({ type: 'join_room', roomCode: code, token: state.token, displayName: getChosenName(), platform: CG.getPlatform(), localBackup: loadProfileLocal() });
+        send({ type: 'join_room', roomCode: code, token: state.token, displayName: getChosenName(), gender: state.avatarGender, platform: CG.getPlatform(), localBackup: loadProfileLocal() });
       });
     };
     $('btn-copy-code').onclick = function () {
