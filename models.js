@@ -1658,137 +1658,430 @@
       scene.add(m);
     };
 
+    // Variety helper: rotated box / angled cylinder
+    var _addBoxR = function (w, h, d, col, x, y, z, rx, ry, rz, em) {
+      var m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.5 })
+           : new THREE.MeshLambertMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      if (rx) m.rotation.x = rx;
+      if (ry) m.rotation.y = ry;
+      if (rz) m.rotation.z = rz;
+      scene.add(m);
+    };
+    var _addArch = function (r, tube, col, x, y, z, ry, em) {
+      var m = new THREE.Mesh(
+        new THREE.TorusGeometry(r, tube, 6, 14, Math.PI),
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.45 })
+           : new THREE.MeshLambertMaterial({ color: col })
+      );
+      m.position.set(x, y, z);
+      if (ry) m.rotation.y = ry;
+      scene.add(m);
+    };
+
     C.ZONES.forEach(function (bz, zIdx) {
       var id = bz.id;
       var zSpan = Math.max(200, bz.zMax - bz.zMin);
-      var countPerSide = 7;
+      var countPerSide = 8;
       for (var pi = 0; pi < countPerSide; pi++) {
         for (var side = -1; side <= 1; side += 2) {
-          var seed = zIdx * 100 + pi * 11 + (side > 0 ? 5 : 1);
-          var pz = bz.zMax - 32 - (pi / Math.max(1, countPerSide - 1)) * (zSpan - 64);
-          var px = side * (25 + seedRand(seed) * 38);
-          var sc = 0.85 + seedRand(seed + 7) * 0.7;
+          var seed = zIdx * 137 + pi * 17 + (side > 0 ? 9 : 2);
+          var pz = bz.zMax - 28 - (pi / Math.max(1, countPerSide - 1)) * (zSpan - 56) + (seedRand(seed + 1) - 0.5) * 14;
+          var px = side * (24 + seedRand(seed) * 40);
+          var sc = 0.85 + seedRand(seed + 7) * 0.55;
+          // Guarantee 4 distinct prop types rotating cleanly with side offset so neighbors never look identical
+          var v = (pi + (side > 0 ? 2 : 0)) % 4;
+          var ry = (seedRand(seed + 13) - 0.5) * 1.4;
 
           if (id === 'meadow') {
-            // Classic green trees + mossy boulders
-            if (pi % 3 === 0) {
-              _addOct(2.4 * sc, '#64748b', px, 1.4 * sc, pz);
+            if (v === 0) {
+              // Cozy wooden cottage with pitched roof & glowing window
+              _addBox(4.2 * sc, 3.0 * sc, 3.8 * sc, '#fde68a', px, 1.5 * sc, pz);
+              _addCone(3.4 * sc, 2.6 * sc, 4, '#b91c1c', px, 4.3 * sc, pz);
+              _addBox(1.1 * sc, 1.7 * sc, 0.2, '#78350f', px, 0.85 * sc, pz + 1.95 * sc);
+              _addBox(0.9 * sc, 0.9 * sc, 0.2, '#fef08a', px + 1.2 * sc, 1.8 * sc, pz + 1.95 * sc, 0, '#facc15');
+            } else if (v === 1) {
+              // Stone wishing well with wooden roof
+              _addCyl(1.9 * sc, 2.0 * sc, 1.5 * sc, 8, '#64748b', px, 0.75 * sc, pz);
+              _addCyl(1.4 * sc, 1.4 * sc, 0.3, 8, '#0ea5e9', px, 1.42 * sc, pz, '#0284c7');
+              _addBox(0.35 * sc, 3.4 * sc, 0.35 * sc, '#78350f', px - 1.5 * sc, 2.5 * sc, pz);
+              _addBox(0.35 * sc, 3.4 * sc, 0.35 * sc, '#78350f', px + 1.5 * sc, 2.5 * sc, pz);
+              _addCone(2.4 * sc, 1.7 * sc, 4, '#92400e', px, 4.8 * sc, pz);
+            } else if (v === 2) {
+              // Picnic bench + hay bales & flower tuft
+              _addBox(3.6 * sc, 0.35 * sc, 1.8 * sc, '#a16207', px, 1.15 * sc, pz);
+              _addBox(0.4 * sc, 1.15 * sc, 1.4 * sc, '#713f12', px - 1.2 * sc, 0.57 * sc, pz);
+              _addBox(0.4 * sc, 1.15 * sc, 1.4 * sc, '#713f12', px + 1.2 * sc, 0.57 * sc, pz);
+              _addCyl(1.1 * sc, 1.1 * sc, 1.6 * sc, 8, '#eab308', px + 2.8 * sc, 0.8 * sc, pz + 1.2);
+              _addSph(0.75 * sc, '#f43f5e', px - 2.2 * sc, 0.65 * sc, pz + 1.5, true);
             } else {
-              _addCyl(0.6 * sc, 0.85 * sc, 4.6 * sc, 6, '#78350f', px, 2.3 * sc, pz);
-              _addSph(2.8 * sc, '#22c55e', px, 5.8 * sc, pz);
-              _addSph(2.0 * sc, '#4ade80', px + 1.0, 6.9 * sc, pz);
+              // Fruit tree (sparse, not every spot)
+              _addCyl(0.55 * sc, 0.8 * sc, 4.2 * sc, 6, '#78350f', px, 2.1 * sc, pz);
+              _addSph(2.6 * sc, '#22c55e', px, 5.2 * sc, pz);
+              _addSph(0.45 * sc, '#ef4444', px + 1.5 * sc, 4.8 * sc, pz + 1.4 * sc, true);
+              _addSph(0.42 * sc, '#ef4444', px - 1.3 * sc, 5.5 * sc, pz + 1.5 * sc, true);
             }
           } else if (id === 'coral') {
-            // Turquoise coral boulders & shoreline reeds
-            if (pi % 2 === 0) {
-              _addCyl(0.2 * sc, 0.35 * sc, 5.2 * sc, 6, '#14b8a6', px, 2.6 * sc, pz, '#0d9488');
-              _addSph(1.5 * sc, '#2dd4bf', px, 5.4 * sc, pz, true);
+            if (v === 0) {
+              // Beach boat / sailboat on sand
+              _addBoxR(2.2 * sc, 1.0 * sc, 5.2 * sc, '#92400e', px, 0.55 * sc, pz, 0, ry, 0);
+              _addCyl(0.14 * sc, 0.16 * sc, 5.0 * sc, 6, '#78350f', px, 3.2 * sc, pz);
+              _addCone(2.0 * sc, 3.8 * sc, 3, '#f8fafc', px + 0.5 * sc, 3.6 * sc, pz);
+            } else if (v === 1) {
+              // Striped beach umbrella & lounger
+              _addCyl(0.15 * sc, 0.15 * sc, 4.4 * sc, 6, '#e2e8f0', px, 2.2 * sc, pz);
+              _addCone(2.8 * sc, 1.3 * sc, 8, '#06b6d4', px, 4.6 * sc, pz);
+              _addBox(1.3 * sc, 0.45 * sc, 2.8 * sc, '#facc15', px + 1.8 * sc, 0.35 * sc, pz);
+            } else if (v === 2) {
+              // Glowing giant clam shell with pearl
+              _addArch(2.0 * sc, 0.45 * sc, '#f472b6', px, 0.4 * sc, pz, ry);
+              _addCyl(2.1 * sc, 2.2 * sc, 0.4 * sc, 10, '#fbcfe8', px, 0.25 * sc, pz);
+              _addSph(0.85 * sc, '#ffffff', px, 1.05 * sc, pz, true);
             } else {
-              _addOct(2.6 * sc, '#0ea5e9', px, 1.8 * sc, pz, '#0284c7');
+              // Coastal lighthouse mini-beacon
+              _addCyl(0.9 * sc, 1.45 * sc, 6.4 * sc, 8, '#f8fafc', px, 3.2 * sc, pz);
+              _addCyl(1.0 * sc, 1.15 * sc, 1.3 * sc, 8, '#ef4444', px, 4.2 * sc, pz);
+              _addSph(0.85 * sc, '#fde047', px, 6.9 * sc, pz, true);
             }
           } else if (id === 'desert') {
-            // Saguaro cacti & sandstone mini-pyramids (NO leafy trees!)
-            if (pi % 2 === 0) {
-              _addCyl(0.65 * sc, 0.8 * sc, 6.2 * sc, 7, '#16a34a', px, 3.1 * sc, pz);
-              _addBox(0.9 * sc, 2.8 * sc, 0.9 * sc, '#15803d', px + 1.1 * sc, 4.2 * sc, pz, -0.35);
-              _addBox(0.9 * sc, 2.3 * sc, 0.9 * sc, '#15803d', px - 1.1 * sc, 3.6 * sc, pz, 0.35);
+            if (v === 0) {
+              // Golden sandstone pyramid with glowing apex
+              _addCone(4.8 * sc, 7.2 * sc, 4, '#f59e0b', px, 3.6 * sc, pz);
+              _addOct(1.0 * sc, '#fef08a', px, 7.5 * sc, pz, '#facc15');
+            } else if (v === 1) {
+              // Desert oasis mini-pool + single palm
+              _addCyl(3.4 * sc, 3.6 * sc, 0.35, 10, '#0ea5e9', px, 0.2 * sc, pz, '#0284c7');
+              _addCyl(0.45 * sc, 0.6 * sc, 5.2 * sc, 6, '#92400e', px + 2.4 * sc, 2.6 * sc, pz);
+              _addBox(4.0 * sc, 0.5 * sc, 1.1 * sc, '#16a34a', px + 2.4 * sc, 5.2 * sc, pz, 0.25);
+              _addBox(1.1 * sc, 0.5 * sc, 4.0 * sc, '#15803d', px + 2.4 * sc, 5.2 * sc, pz, -0.25);
+            } else if (v === 2) {
+              // Ancient broken sandstone ruins arch + clay urns
+              _addBox(1.3 * sc, 5.5 * sc, 1.3 * sc, '#d97706', px - 2.1 * sc, 2.75 * sc, pz);
+              _addBox(1.3 * sc, 4.2 * sc, 1.3 * sc, '#b45309', px + 2.1 * sc, 2.1 * sc, pz);
+              _addBox(5.6 * sc, 1.0 * sc, 1.4 * sc, '#f59e0b', px, 5.2 * sc, pz, 0.14);
+              _addSph(0.9 * sc, '#9a3412', px - 0.8 * sc, 0.85 * sc, pz + 1.8);
             } else {
-              _addCone(4.8 * sc, 7.5 * sc, 4, '#f59e0b', px, 3.7 * sc, pz);
+              // Desert camp tent + campfire
+              _addCone(2.8 * sc, 3.4 * sc, 4, '#fef3c7', px, 1.7 * sc, pz);
+              _addOct(0.65 * sc, '#f97316', px + 2.8 * sc, 0.65 * sc, pz + 1.5, '#ea580c');
+              _addCyl(0.55 * sc, 0.65 * sc, 4.0 * sc, 6, '#16a34a', px - 3.2 * sc, 2.0 * sc, pz - 1.2);
             }
           } else if (id === 'jungle') {
-            // Giant glowing mushrooms & tropical ferns
-            if (pi % 2 === 0) {
-              _addCyl(0.75 * sc, 1.1 * sc, 5.2 * sc, 7, '#fef3c7', px, 2.6 * sc, pz);
-              _addCone(3.8 * sc, 2.6 * sc, 8, '#ec4899', px, 5.9 * sc, pz, '#db2777');
+            if (v === 0) {
+              // Carved jungle tiki totem with glowing eyes
+              _addBox(2.0 * sc, 7.2 * sc, 2.0 * sc, '#713f12', px, 3.6 * sc, pz);
+              _addBox(2.6 * sc, 0.7 * sc, 2.6 * sc, '#b45309', px, 7.3 * sc, pz);
+              _addSph(0.42 * sc, '#fde047', px - 0.45 * sc, 5.6 * sc, pz + 1.05 * sc, true);
+              _addSph(0.42 * sc, '#fde047', px + 0.45 * sc, 5.6 * sc, pz + 1.05 * sc, true);
+            } else if (v === 1) {
+              // Giant glowing pink mushroom duo
+              _addCyl(0.75 * sc, 1.05 * sc, 5.0 * sc, 7, '#fef3c7', px, 2.5 * sc, pz);
+              _addCone(3.4 * sc, 2.4 * sc, 8, '#ec4899', px, 5.5 * sc, pz, '#db2777');
+              _addCyl(0.4 * sc, 0.55 * sc, 2.6 * sc, 6, '#fef3c7', px + 2.1 * sc, 1.3 * sc, pz + 1.1);
+              _addCone(1.8 * sc, 1.3 * sc, 7, '#a855f7', px + 2.1 * sc, 3.0 * sc, pz + 1.1, '#7e22ce');
+            } else if (v === 2) {
+              // Explorer camp tent + wooden crate + lantern
+              _addCone(2.9 * sc, 3.6 * sc, 3, '#15803d', px, 1.8 * sc, pz);
+              _addBox(1.6 * sc, 1.4 * sc, 1.6 * sc, '#a16207', px + 2.6 * sc, 0.7 * sc, pz + 1.0);
+              _addSph(0.55 * sc, '#fef08a', px + 2.6 * sc, 1.9 * sc, pz + 1.0, true);
             } else {
-              _addCyl(0.7 * sc, 1.0 * sc, 6.5 * sc, 6, '#713f12', px, 3.25 * sc, pz);
-              _addBox(5.2 * sc, 0.8 * sc, 5.2 * sc, '#16a34a', px, 6.8 * sc, pz);
+              // Mossy jungle shrine arch with emerald crystal
+              _addArch(2.6 * sc, 0.55 * sc, '#475569', px, 2.4 * sc, pz, ry);
+              _addOct(1.2 * sc, '#10b981', px, 1.6 * sc, pz, '#059669');
             }
           } else if (id === 'ember') {
-            // Volcano obsidian spires & glowing lava pools/rocks!
-            if (pi % 2 === 0) {
-              _addCone(3.4 * sc, 10.5 * sc, 5, '#1c1917', px, 5.2 * sc, pz);
-              _addOct(1.4 * sc, '#f97316', px, 10.8 * sc, pz, '#ea580c');
+            if (v === 0) {
+              // Volcanic crater with glowing magma core
+              _addCyl(2.4 * sc, 4.6 * sc, 4.5 * sc, 8, '#1c1917', px, 2.25 * sc, pz);
+              _addCyl(1.9 * sc, 1.9 * sc, 0.4, 8, '#f97316', px, 4.45 * sc, pz, '#ea580c');
+              _addSph(0.9 * sc, '#fde047', px, 5.1 * sc, pz, true);
+            } else if (v === 1) {
+              // Jagged obsidian archway
+              _addArch(3.0 * sc, 0.65 * sc, '#292524', px, 2.6 * sc, pz, ry, '#7c2d12');
+              _addOct(1.0 * sc, '#ef4444', px, 5.8 * sc, pz, '#dc2626');
+            } else if (v === 2) {
+              // Forged iron fire brazier cauldron
+              _addCyl(0.65 * sc, 1.1 * sc, 3.2 * sc, 6, '#334155', px, 1.6 * sc, pz);
+              _addCyl(2.0 * sc, 1.2 * sc, 1.5 * sc, 8, '#1e293b', px, 3.6 * sc, pz);
+              _addSph(1.3 * sc, '#f97316', px, 4.6 * sc, pz, true);
             } else {
-              _addCyl(3.8 * sc, 4.2 * sc, 0.5, 10, '#ea580c', px, 0.28, pz, '#f97316');
-              _addOct(2.0 * sc, '#292524', px + 1.5, 1.4 * sc, pz);
+              // Magma anvil forge & glowing cracked rock
+              _addBox(3.4 * sc, 1.4 * sc, 1.8 * sc, '#0f172a', px, 1.1 * sc, pz);
+              _addBox(1.8 * sc, 1.0 * sc, 1.4 * sc, '#1e293b', px, 0.5 * sc, pz);
+              _addCyl(2.2 * sc, 2.5 * sc, 0.35, 9, '#dc2626', px + 2.8 * sc, 0.2 * sc, pz, '#f97316');
             }
           } else if (id === 'frost') {
-            // Snowmen, ice crystals & frosted peaks!
-            if (pi % 3 === 0) {
-              _addSph(2.0 * sc, '#f8fafc', px, 1.8 * sc, pz);
-              _addSph(1.45 * sc, '#f8fafc', px, 4.2 * sc, pz);
-              _addSph(1.0 * sc, '#f8fafc', px, 5.9 * sc, pz);
-              _addCone(0.28 * sc, 1.1 * sc, 6, '#f97316', px, 5.9 * sc, pz + 1.1 * sc);
+            if (v === 0) {
+              // Cozy snow igloo with warm glowing doorway
+              _addSph(3.2 * sc, '#f8fafc', px, 0.4 * sc, pz);
+              _addBox(1.8 * sc, 1.8 * sc, 2.0 * sc, '#e2e8f0', px, 0.9 * sc, pz + 2.8 * sc);
+              _addBox(1.0 * sc, 1.2 * sc, 0.3, '#fef08a', px, 0.65 * sc, pz + 3.85 * sc, 0, '#f59e0b');
+            } else if (v === 1) {
+              // Snowman with carrot nose & red scarf + hat
+              _addSph(1.9 * sc, '#f8fafc', px, 1.7 * sc, pz);
+              _addSph(1.35 * sc, '#f8fafc', px, 3.9 * sc, pz);
+              _addSph(0.95 * sc, '#f8fafc', px, 5.5 * sc, pz);
+              _addCyl(1.0 * sc, 1.0 * sc, 0.35, 8, '#ef4444', px, 4.75 * sc, pz);
+              _addCyl(0.65 * sc, 0.7 * sc, 1.2 * sc, 8, '#0f172a', px, 6.7 * sc, pz);
+              _addCone(0.24 * sc, 1.0 * sc, 6, '#f97316', px, 5.5 * sc, pz + 1.05 * sc);
+            } else if (v === 2) {
+              // Striped North Pole candy-cane signpost + glowing lantern
+              _addCyl(0.32 * sc, 0.36 * sc, 6.0 * sc, 6, '#f8fafc', px, 3.0 * sc, pz);
+              _addCyl(0.38 * sc, 0.38 * sc, 1.4 * sc, 6, '#ef4444', px, 2.2 * sc, pz);
+              _addCyl(0.38 * sc, 0.38 * sc, 1.4 * sc, 6, '#ef4444', px, 4.4 * sc, pz);
+              _addBox(3.4 * sc, 0.9 * sc, 0.35, '#0284c7', px + 1.2 * sc, 5.0 * sc, pz, 0.1);
             } else {
-              _addOct(3.2 * sc, '#7dd3fc', px, 3.8 * sc, pz, '#38bdf8');
-              _addCone(1.8 * sc, 6.8 * sc, 5, '#bae6fd', px + 1.8, 3.4 * sc, pz, '#0ea5e9');
+              // Sparkling blue ice crystal cluster
+              _addOct(2.8 * sc, '#7dd3fc', px, 3.4 * sc, pz, '#38bdf8');
+              _addCone(1.5 * sc, 6.2 * sc, 5, '#bae6fd', px + 1.8 * sc, 3.1 * sc, pz, '#0ea5e9');
+              _addCone(1.1 * sc, 4.4 * sc, 5, '#e0f2fe', px - 1.6 * sc, 2.2 * sc, pz + 1.0);
             }
           } else if (id === 'sky') {
-            // Abyss Ocean giant coral towers & glowing pearl bubbles
-            _addCyl(1.4 * sc, 2.2 * sc, 8.2 * sc, 7, '#0284c7', px, 4.1 * sc, pz, '#0369a1');
-            _addSph(1.9 * sc, '#67e8f9', px, 9.6 * sc, pz, true);
-            _addRing(2.8 * sc, 0.2, '#38bdf8', px, 5.5 * sc, pz);
+            if (v === 0) {
+              // Sunken gold treasure chest
+              _addBox(3.2 * sc, 1.8 * sc, 2.2 * sc, '#78350f', px, 0.9 * sc, pz);
+              _addBox(3.4 * sc, 0.6 * sc, 2.4 * sc, '#facc15', px, 1.9 * sc, pz, 0, '#eab308');
+              _addSph(0.65 * sc, '#67e8f9', px, 2.5 * sc, pz, true);
+            } else if (v === 1) {
+              // Glowing giant jellyfish dome
+              _addSph(2.6 * sc, '#22d3ee', px, 6.8 * sc, pz, true);
+              _addCyl(0.18 * sc, 0.12 * sc, 4.6 * sc, 5, '#a855f7', px - 1.1 * sc, 3.8 * sc, pz, '#7e22ce');
+              _addCyl(0.18 * sc, 0.12 * sc, 4.6 * sc, 5, '#a855f7', px + 1.1 * sc, 3.8 * sc, pz, '#7e22ce');
+              _addCyl(0.18 * sc, 0.12 * sc, 4.6 * sc, 5, '#f472b6', px, 3.6 * sc, pz, '#db2777');
+            } else if (v === 2) {
+              // Giant sunken anchor monument
+              _addCyl(0.45 * sc, 0.55 * sc, 6.8 * sc, 6, '#334155', px, 3.4 * sc, pz);
+              _addBox(4.2 * sc, 0.7 * sc, 0.7 * sc, '#475569', px, 5.2 * sc, pz);
+              _addArch(2.0 * sc, 0.45 * sc, '#64748b', px, 1.6 * sc, pz, 0);
+            } else {
+              // Coral arch + rising bubble pearls
+              _addArch(2.8 * sc, 0.55 * sc, '#0284c7', px, 2.4 * sc, pz, ry, '#0369a1');
+              _addSph(0.85 * sc, '#67e8f9', px - 1.2 * sc, 6.0 * sc, pz, true);
+              _addSph(0.55 * sc, '#bae6fd', px + 1.0 * sc, 7.6 * sc, pz, true);
+            }
           } else if (id === 'storm') {
-            // Prehistoric giant rib-cage bones & boulders
-            _addBox(1.1 * sc, 8.5 * sc, 1.1 * sc, '#e5e7eb', px, 4.0 * sc, pz, side * 0.28);
-            _addBox(1.0 * sc, 6.8 * sc, 1.0 * sc, '#d1d5db', px + side * 2.2, 3.2 * sc, pz + 2.5, side * -0.22);
-            _addOct(2.2 * sc, '#475569', px - side * 2.0, 1.5 * sc, pz);
+            if (v === 0) {
+              // Giant dino rib-cage skeleton
+              _addBoxR(0.85 * sc, 7.8 * sc, 0.85 * sc, '#e5e7eb', px, 3.6 * sc, pz, 0, 0, side * 0.28);
+              _addBoxR(0.85 * sc, 6.8 * sc, 0.85 * sc, '#d1d5db', px + side * 2.1, 3.1 * sc, pz + 2.4, 0, 0, side * -0.24);
+              _addBoxR(0.85 * sc, 5.8 * sc, 0.85 * sc, '#f3f4f6', px - side * 1.4, 2.6 * sc, pz - 2.2, 0, 0, side * 0.18);
+            } else if (v === 1) {
+              // Bubbling tar pit + warning rock
+              _addCyl(3.4 * sc, 3.7 * sc, 0.4, 10, '#0f172a', px, 0.22 * sc, pz);
+              _addSph(0.95 * sc, '#334155', px + 1.0 * sc, 0.65 * sc, pz);
+              _addOct(2.0 * sc, '#475569', px - 2.2 * sc, 1.4 * sc, pz + 1.4);
+            } else if (v === 2) {
+              // Prehistoric stone dolmen arch
+              _addBox(1.5 * sc, 5.4 * sc, 1.5 * sc, '#78716c', px - 2.0 * sc, 2.7 * sc, pz);
+              _addBox(1.5 * sc, 5.4 * sc, 1.5 * sc, '#78716c', px + 2.0 * sc, 2.7 * sc, pz);
+              _addBox(6.2 * sc, 1.3 * sc, 2.0 * sc, '#a8a29e', px, 5.9 * sc, pz);
+            } else {
+              // Giant prehistoric fern palm
+              _addCyl(0.7 * sc, 1.0 * sc, 5.8 * sc, 6, '#57534e', px, 2.9 * sc, pz);
+              _addCone(3.4 * sc, 2.6 * sc, 6, '#15803d', px, 6.2 * sc, pz);
+              _addCone(2.6 * sc, 2.0 * sc, 6, '#16a34a', px, 7.6 * sc, pz);
+            }
           } else if (id === 'astral') {
-            // Stormlands crackling lightning monoliths
-            _addBox(2.2 * sc, 11.5 * sc, 2.2 * sc, '#1e1b4b', px, 5.75 * sc, pz, 0, '#6366f1');
-            _addOct(1.8 * sc, '#facc15', px, 12.6 * sc, pz, '#eab308');
+            if (v === 0) {
+              // Tesla lightning pylon
+              _addCyl(0.6 * sc, 1.3 * sc, 9.2 * sc, 6, '#1e1b4b', px, 4.6 * sc, pz, '#4338ca');
+              _addRing(2.2 * sc, 0.22 * sc, '#60a5fa', px, 6.5 * sc, pz);
+              _addSph(1.3 * sc, '#facc15', px, 9.8 * sc, pz, true);
+            } else if (v === 1) {
+              // Floating rune rock island
+              _addOct(2.8 * sc, '#334155', px, 5.2 * sc, pz);
+              _addOct(1.2 * sc, '#38bdf8', px, 8.6 * sc, pz, '#0ea5e9');
+            } else if (v === 2) {
+              // Thunder altar gate
+              _addArch(3.0 * sc, 0.5 * sc, '#6366f1', px, 2.8 * sc, pz, ry, '#4f46e5');
+              _addBox(3.0 * sc, 1.2 * sc, 1.8 * sc, '#0f172a', px, 0.6 * sc, pz);
+            } else {
+              // Tall glowing storm crystal shard
+              _addCone(2.0 * sc, 10.2 * sc, 4, '#312e81', px, 5.1 * sc, pz, '#6366f1');
+              _addOct(1.0 * sc, '#fde047', px, 10.8 * sc, pz, '#eab308');
+            }
           } else if (id === 'abyss') {
-            // Cosmic floating ringed planets!
-            _addSph(2.6 * sc, '#8b5cf6', px, 7.2 * sc, pz, true);
-            _addRing(4.2 * sc, 0.35, '#f472b6', px, 7.2 * sc, pz, 1.15);
-            _addCyl(0.8 * sc, 1.4 * sc, 4.2 * sc, 6, '#312e81', px, 2.1 * sc, pz);
+            if (v === 0) {
+              // Ringed cosmic planet
+              _addSph(2.5 * sc, '#8b5cf6', px, 7.2 * sc, pz, true);
+              _addRing(4.2 * sc, 0.35, '#f472b6', px, 7.2 * sc, pz, 1.15);
+            } else if (v === 1) {
+              // Glowing UFO saucer floating overhead
+              _addCyl(3.0 * sc, 3.6 * sc, 0.9 * sc, 12, '#64748b', px, 7.0 * sc, pz, '#334155');
+              _addSph(1.4 * sc, '#22d3ee', px, 7.7 * sc, pz, true);
+              _addCyl(0.9 * sc, 2.2 * sc, 6.2 * sc, 8, '#38bdf8', px, 3.4 * sc, pz, '#0ea5e9');
+            } else if (v === 2) {
+              // Starlight observatory dome
+              _addCyl(2.6 * sc, 2.9 * sc, 3.8 * sc, 10, '#1e1b4b', px, 1.9 * sc, pz);
+              _addSph(2.6 * sc, '#cbd5e1', px, 3.8 * sc, pz);
+              _addCyl(0.45 * sc, 0.55 * sc, 3.6 * sc, 6, '#facc15', px + 1.5 * sc, 5.4 * sc, pz);
+            } else {
+              // Floating asteroid cluster with neon dust
+              _addOct(2.1 * sc, '#475569', px, 5.2 * sc, pz);
+              _addOct(1.3 * sc, '#a855f7', px + 2.2 * sc, 7.6 * sc, pz, '#7e22ce');
+              _addOct(1.0 * sc, '#ec4899', px - 1.8 * sc, 3.4 * sc, pz, '#db2777');
+            }
           } else if (id === 'cyber') {
-            // Cherry Blossom pink canopies & glowing lanterns
-            _addCyl(0.65 * sc, 0.9 * sc, 5.6 * sc, 6, '#57534e', px, 2.8 * sc, pz);
-            _addSph(3.2 * sc, '#f472b6', px, 6.6 * sc, pz);
-            _addSph(2.2 * sc, '#fbcfe8', px + 1.4, 7.5 * sc, pz);
-            _addSph(0.75 * sc, '#fef08a', px, 4.2 * sc, pz + 1.8, true);
+            if (v === 0) {
+              // Red Japanese Torii Gate!
+              _addCyl(0.55 * sc, 0.65 * sc, 7.4 * sc, 8, '#dc2626', px - 2.6 * sc, 3.7 * sc, pz);
+              _addCyl(0.55 * sc, 0.65 * sc, 7.4 * sc, 8, '#dc2626', px + 2.6 * sc, 3.7 * sc, pz);
+              _addBox(7.2 * sc, 0.9 * sc, 1.1 * sc, '#b91c1c', px, 7.3 * sc, pz);
+              _addBox(5.8 * sc, 0.6 * sc, 0.7 * sc, '#0f172a', px, 5.8 * sc, pz);
+            } else if (v === 1) {
+              // Glowing stone pagoda lantern tower
+              _addBox(2.2 * sc, 1.6 * sc, 2.2 * sc, '#64748b', px, 0.8 * sc, pz);
+              _addBox(1.5 * sc, 2.8 * sc, 1.5 * sc, '#94a3b8', px, 3.0 * sc, pz);
+              _addBox(1.7 * sc, 1.6 * sc, 1.7 * sc, '#fef08a', px, 5.2 * sc, pz, 0, '#facc15');
+              _addCone(2.6 * sc, 1.8 * sc, 4, '#334155', px, 6.8 * sc, pz);
+            } else if (v === 2) {
+              // Tea pavilion gazebo
+              _addBox(4.0 * sc, 0.45 * sc, 4.0 * sc, '#78350f', px, 0.35 * sc, pz);
+              _addCyl(0.3 * sc, 0.3 * sc, 4.2 * sc, 6, '#991b1b', px - 1.6 * sc, 2.4 * sc, pz - 1.6 * sc);
+              _addCyl(0.3 * sc, 0.3 * sc, 4.2 * sc, 6, '#991b1b', px + 1.6 * sc, 2.4 * sc, pz - 1.6 * sc);
+              _addCyl(0.3 * sc, 0.3 * sc, 4.2 * sc, 6, '#991b1b', px - 1.6 * sc, 2.4 * sc, pz + 1.6 * sc);
+              _addCyl(0.3 * sc, 0.3 * sc, 4.2 * sc, 6, '#991b1b', px + 1.6 * sc, 2.4 * sc, pz + 1.6 * sc);
+              _addCone(3.8 * sc, 2.2 * sc, 4, '#f472b6', px, 5.5 * sc, pz);
+            } else {
+              // Cherry blossom tree
+              _addCyl(0.6 * sc, 0.85 * sc, 5.2 * sc, 6, '#57534e', px, 2.6 * sc, pz);
+              _addSph(3.0 * sc, '#f472b6', px, 6.2 * sc, pz);
+              _addSph(2.0 * sc, '#fbcfe8', px + 1.4, 7.1 * sc, pz);
+            }
           } else if (id === 'nova') {
-            // Titan Temple ancient marble columns & golden braziers
-            _addCyl(1.5 * sc, 1.7 * sc, 11.0 * sc, 8, '#e2e8f0', px, 5.5 * sc, pz);
-            _addBox(4.0 * sc, 1.1 * sc, 4.0 * sc, '#cbd5e1', px, 11.2 * sc, pz);
-            _addOct(1.5 * sc, '#facc15', px, 13.0 * sc, pz, '#f59e0b');
+            if (v === 0) {
+              // Marble column + golden flame brazier
+              _addCyl(1.4 * sc, 1.6 * sc, 10.0 * sc, 8, '#e2e8f0', px, 5.0 * sc, pz);
+              _addBox(3.6 * sc, 1.0 * sc, 3.6 * sc, '#cbd5e1', px, 10.2 * sc, pz);
+              _addOct(1.4 * sc, '#facc15', px, 12.0 * sc, pz, '#f59e0b');
+            } else if (v === 1) {
+              // Stepped golden altar shrine
+              _addBox(5.2 * sc, 1.2 * sc, 5.2 * sc, '#cbd5e1', px, 0.6 * sc, pz);
+              _addBox(3.6 * sc, 1.2 * sc, 3.6 * sc, '#e2e8f0', px, 1.8 * sc, pz);
+              _addSph(1.4 * sc, '#fef08a', px, 3.8 * sc, pz, true);
+            } else if (v === 2) {
+              // Grand titan arch gate
+              _addArch(3.4 * sc, 0.7 * sc, '#f8fafc', px, 3.2 * sc, pz, ry);
+              _addRing(1.6 * sc, 0.25 * sc, '#facc15', px, 4.6 * sc, pz);
+            } else {
+              // Golden sun obelisk
+              _addBox(2.4 * sc, 10.0 * sc, 2.4 * sc, '#f59e0b', px, 5.0 * sc, pz, 0, '#d97706');
+              _addCone(2.0 * sc, 3.0 * sc, 4, '#fef08a', px, 11.4 * sc, pz, '#facc15');
+            }
           } else if (id === 'shadow') {
-            // Shadow Canyon dark jagged rock spires & violet shards
-            _addCone(3.6 * sc, 12.0 * sc, 4, '#0f172a', px, 6.0 * sc, pz);
-            _addOct(1.8 * sc, '#a855f7', px, 9.2 * sc, pz + 2.4, '#7e22ce');
+            if (v === 0) {
+              _addArch(3.0 * sc, 0.65 * sc, '#0f172a', px, 2.8 * sc, pz, ry, '#581c87');
+              _addOct(1.1 * sc, '#c084fc', px, 6.2 * sc, pz, '#9333ea');
+            } else if (v === 1) {
+              _addOct(2.6 * sc, '#7e22ce', px, 2.2 * sc, pz, '#a855f7');
+              _addOct(1.8 * sc, '#c084fc', px + 1.8 * sc, 1.6 * sc, pz + 1.2, '#9333ea');
+            } else if (v === 2) {
+              _addBox(1.8 * sc, 6.2 * sc, 1.8 * sc, '#1e293b', px, 3.1 * sc, pz);
+              _addSph(1.0 * sc, '#e879f9', px, 6.8 * sc, pz, true);
+            } else {
+              _addCone(3.4 * sc, 11.5 * sc, 4, '#0f172a', px, 5.75 * sc, pz);
+            }
           } else if (id === 'glacier') {
-            // Crystal Glacier towering translucent-look blue prisms
-            _addOct(3.8 * sc, '#38bdf8', px, 4.5 * sc, pz, '#0284c7');
-            _addCone(2.0 * sc, 10.2 * sc, 6, '#7dd3fc', px + 2.1, 5.1 * sc, pz, '#0ea5e9');
+            if (v === 0) {
+              _addArch(3.2 * sc, 0.6 * sc, '#7dd3fc', px, 2.8 * sc, pz, ry, '#0284c7');
+            } else if (v === 1) {
+              _addOct(3.4 * sc, '#38bdf8', px, 4.0 * sc, pz, '#0284c7');
+              _addCone(1.8 * sc, 8.8 * sc, 6, '#bae6fd', px + 2.0, 4.4 * sc, pz, '#0ea5e9');
+            } else if (v === 2) {
+              _addBox(4.0 * sc, 1.5 * sc, 2.8 * sc, '#e0f2fe', px, 0.75 * sc, pz);
+              _addBox(3.8 * sc, 5.2 * sc, 0.9 * sc, '#7dd3fc', px, 3.4 * sc, pz - 1.0 * sc, 0, '#38bdf8');
+            } else {
+              _addCone(1.4 * sc, 6.5 * sc, 5, '#0ea5e9', px - 1.8, 3.25 * sc, pz, '#0284c7');
+              _addCone(1.4 * sc, 6.5 * sc, 5, '#38bdf8', px + 1.8, 3.25 * sc, pz, '#0ea5e9');
+              _addSph(1.2 * sc, '#f0f9ff', px, 6.2 * sc, pz, true);
+            }
           } else if (id === 'dragon_peak') {
-            // Dragon Summit curved obsidian horns & flame pillars
-            _addCone(2.8 * sc, 11.0 * sc, 5, '#450a0a', px, 5.5 * sc, pz, '#dc2626');
-            _addSph(1.6 * sc, '#f97316', px, 11.5 * sc, pz, true);
+            if (v === 0) {
+              _addCone(2.6 * sc, 10.5 * sc, 5, '#450a0a', px, 5.25 * sc, pz, '#dc2626');
+              _addSph(1.4 * sc, '#f97316', px, 11.0 * sc, pz, true);
+            } else if (v === 1) {
+              _addCyl(2.2 * sc, 1.4 * sc, 2.6 * sc, 8, '#1c1917', px, 1.3 * sc, pz);
+              _addSph(1.6 * sc, '#fb923c', px, 3.1 * sc, pz, true);
+            } else if (v === 2) {
+              _addArch(3.2 * sc, 0.7 * sc, '#7f1d1d', px, 3.0 * sc, pz, ry, '#b91c1c');
+              _addOct(1.2 * sc, '#fde047', px, 2.0 * sc, pz, '#f59e0b');
+            } else {
+              _addBox(2.4 * sc, 6.2 * sc, 2.4 * sc, '#292524', px, 3.1 * sc, pz);
+              _addCone(1.6 * sc, 3.2 * sc, 4, '#ef4444', px, 7.8 * sc, pz, '#f97316');
+            }
           } else if (id === 'infinity') {
-            // Infinity Void floating neon portals/rings
-            _addRing(4.2 * sc, 0.45, '#a855f7', px, 6.4 * sc, pz, 0.15);
-            _addRing(2.8 * sc, 0.3, '#22d3ee', px, 6.4 * sc, pz, Math.PI / 2);
-            _addOct(1.4 * sc, '#f472b6', px, 6.4 * sc, pz, '#db2777');
+            if (v === 0) {
+              _addRing(4.0 * sc, 0.42, '#a855f7', px, 6.2 * sc, pz, 0.15);
+              _addRing(2.6 * sc, 0.28, '#22d3ee', px, 6.2 * sc, pz, Math.PI / 2);
+              _addOct(1.3 * sc, '#f472b6', px, 6.2 * sc, pz, '#db2777');
+            } else if (v === 1) {
+              _addBoxR(2.8 * sc, 2.8 * sc, 2.8 * sc, '#6366f1', px, 5.4 * sc, pz, 0.6, 0.7, 0.3, '#4f46e5');
+              _addBoxR(1.8 * sc, 1.8 * sc, 1.8 * sc, '#22d3ee', px + 2.2, 7.8 * sc, pz, 0.2, 0.5, 0.8, '#06b6d4');
+            } else if (v === 2) {
+              _addCyl(0.7 * sc, 1.2 * sc, 11.0 * sc, 8, '#e879f9', px, 5.5 * sc, pz, '#c026d3');
+            } else {
+              _addOct(2.8 * sc, '#1e1b4b', px, 3.5 * sc, pz);
+              _addSph(1.5 * sc, '#67e8f9', px, 7.2 * sc, pz, true);
+            }
           } else if (id === 'neon_lab') {
-            // Neon Labyrinth glowing cyan/magenta tech towers
-            _addBox(2.4 * sc, 10.0 * sc, 2.4 * sc, '#0f172a', px, 5.0 * sc, pz, 0, pi % 2 === 0 ? '#06b6d4' : '#ec4899');
-            _addBox(3.4 * sc, 0.55, 3.4 * sc, pi % 2 === 0 ? '#22d3ee' : '#f472b6', px, 10.2 * sc, pz, 0, pi % 2 === 0 ? '#22d3ee' : '#f472b6');
+            if (v === 0) {
+              _addBox(2.4 * sc, 9.6 * sc, 2.4 * sc, '#0f172a', px, 4.8 * sc, pz, 0, '#06b6d4');
+              _addBox(3.4 * sc, 0.55, 3.4 * sc, '#22d3ee', px, 9.8 * sc, pz, 0, '#22d3ee');
+            } else if (v === 1) {
+              _addArch(3.2 * sc, 0.55 * sc, '#ec4899', px, 3.0 * sc, pz, ry, '#db2777');
+            } else if (v === 2) {
+              _addCyl(1.4 * sc, 1.4 * sc, 5.6 * sc, 10, '#22d3ee', px, 3.2 * sc, pz, '#06b6d4');
+              _addCyl(1.7 * sc, 1.7 * sc, 0.7 * sc, 10, '#334155', px, 0.35 * sc, pz);
+              _addCyl(1.7 * sc, 1.7 * sc, 0.7 * sc, 10, '#334155', px, 6.2 * sc, pz);
+            } else {
+              _addBox(3.6 * sc, 3.2 * sc, 1.4 * sc, '#1e293b', px, 2.6 * sc, pz);
+              _addBox(3.0 * sc, 2.2 * sc, 0.3, '#f472b6', px, 2.8 * sc, pz + 0.75 * sc, 0, '#ec4899');
+            }
           } else if (id === 'celestial') {
-            // Celestial Gardens white-gold arches & floating suns
-            _addCyl(1.1 * sc, 1.3 * sc, 9.0 * sc, 8, '#fefce8', px, 4.5 * sc, pz);
-            _addSph(2.0 * sc, '#fde047', px, 10.4 * sc, pz, true);
-            _addRing(3.0 * sc, 0.2, '#facc15', px, 10.4 * sc, pz, 0.5);
+            if (v === 0) {
+              _addArch(3.2 * sc, 0.55 * sc, '#fefce8', px, 3.0 * sc, pz, ry);
+              _addSph(1.3 * sc, '#fde047', px, 6.6 * sc, pz, true);
+            } else if (v === 1) {
+              _addSph(2.2 * sc, '#fde047', px, 8.8 * sc, pz, true);
+              _addRing(3.4 * sc, 0.25, '#facc15', px, 8.8 * sc, pz, 0.5);
+            } else if (v === 2) {
+              _addCyl(2.8 * sc, 2.0 * sc, 1.4 * sc, 10, '#f8fafc', px, 0.7 * sc, pz);
+              _addCyl(2.2 * sc, 2.2 * sc, 0.3, 10, '#38bdf8', px, 1.4 * sc, pz, '#0ea5e9');
+            } else {
+              _addCyl(1.0 * sc, 1.2 * sc, 8.8 * sc, 8, '#fefce8', px, 4.4 * sc, pz);
+              _addBox(5.4 * sc, 0.8 * sc, 1.2 * sc, '#facc15', px, 7.6 * sc, pz, 0.12, '#eab308');
+            }
           } else if (id === 'solar_core') {
-            // Solar Core blazing golden spikes
-            _addCone(3.0 * sc, 12.0 * sc, 5, '#ea580c', px, 6.0 * sc, pz, '#f59e0b');
-            _addSph(2.1 * sc, '#fef08a', px, 12.5 * sc, pz, true);
+            if (v === 0) {
+              _addRing(3.6 * sc, 0.55, '#f97316', px, 5.4 * sc, pz, 0.1);
+              _addSph(1.6 * sc, '#fef08a', px, 5.4 * sc, pz, true);
+            } else if (v === 1) {
+              _addCone(2.8 * sc, 11.2 * sc, 5, '#ea580c', px, 5.6 * sc, pz, '#f59e0b');
+            } else if (v === 2) {
+              _addOct(3.0 * sc, '#facc15', px, 4.2 * sc, pz, '#f59e0b');
+            } else {
+              _addBox(2.4 * sc, 7.8 * sc, 2.4 * sc, '#9a3412', px, 3.9 * sc, pz, 0, '#ea580c');
+              _addSph(1.8 * sc, '#fde047', px, 8.8 * sc, pz, true);
+            }
           } else {
-            // Omega Horizon grand obelisks & crowns
-            _addBox(2.8 * sc, 13.5 * sc, 2.8 * sc, '#18181b', px, 6.75 * sc, pz, 0, '#f472b6');
-            _addRing(3.6 * sc, 0.3, '#facc15', px, 14.0 * sc, pz);
-            _addOct(1.9 * sc, '#2dd4bf', px, 15.6 * sc, pz, '#14b8a6');
+            // Omega Horizon
+            if (v === 0) {
+              _addBox(2.6 * sc, 13.0 * sc, 2.6 * sc, '#18181b', px, 6.5 * sc, pz, 0, '#f472b6');
+              _addRing(3.4 * sc, 0.3, '#facc15', px, 13.6 * sc, pz);
+            } else if (v === 1) {
+              _addArch(3.8 * sc, 0.65 * sc, '#ec4899', px, 3.6 * sc, pz, ry, '#db2777');
+              _addOct(1.8 * sc, '#2dd4bf', px, 4.2 * sc, pz, '#14b8a6');
+            } else if (v === 2) {
+              _addBox(4.8 * sc, 1.8 * sc, 3.2 * sc, '#18181b', px, 0.9 * sc, pz, 0, '#7e22ce');
+              _addBox(4.4 * sc, 6.4 * sc, 1.0 * sc, '#27272a', px, 4.2 * sc, pz - 1.1, 0, '#ec4899');
+            } else {
+              _addCyl(1.0 * sc, 1.5 * sc, 10.5 * sc, 8, '#0f172a', px, 5.25 * sc, pz, '#14b8a6');
+              _addRing(2.6 * sc, 0.25, '#facc15', px, 7.8 * sc, pz);
+              _addRing(2.0 * sc, 0.25, '#f472b6', px, 10.2 * sc, pz, 0.8);
+            }
           }
         }
       }
