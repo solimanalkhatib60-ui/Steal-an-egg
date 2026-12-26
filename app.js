@@ -2531,10 +2531,13 @@
         var wdx = (cm.userData.wx || 0) - cm.position.x;
         var wdz = (cm.userData.wz || -4) - cm.position.z;
         var wd = Math.hypot(wdx, wdz);
+        cm.visible = true;
         if (wd > 0.45) {
           var wspd = 2.4;
           cm.position.x += (wdx / wd) * wspd * dt;
           cm.position.z += (wdz / wd) * wspd * dt;
+          cm.position.x = Math.max(-8.2, Math.min(8.2, cm.position.x));
+          cm.position.z = Math.max(-5.2, Math.min(7.5, cm.position.z));
           cm.rotation.y = Math.atan2(wdx, wdz);
         } else if (now > (cm.userData.waitUntil || 0)) {
           cm.userData.wx = (Math.random() - 0.5) * 14.5;
