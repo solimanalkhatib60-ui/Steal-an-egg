@@ -926,9 +926,9 @@
       setAvatarCarriedEgg(entry, pl.carrying ? pl.carrying.eggId : null);
     });
 
-    // Remove departed players
+    // Remove departed players (keep local Smart AI competitors alive in Solo Mode)
     Object.keys(avatarMeshes).forEach(function (id) {
-      if (!activeIds[id]) {
+      if (!activeIds[id] && !(state.soloMode && id.indexOf('ai_') === 0)) {
         scene.remove(avatarMeshes[id].group);
         delete avatarMeshes[id];
       }
@@ -1744,10 +1744,10 @@
     expert: { label: 'Expert', speedMult: 1.58, reactDelay: 0.45, cashRate: 2.2, stealChance: 0.95 },
   };
   var AI_ROSTER = [
-    { id: 'ai_zaid',   name: 'Zaid [AI]',   color: '#f97316', personality: 'Aggressive' },
-    { id: 'ai_maya',   name: 'Maya [AI]',   color: '#ec4899', personality: 'Economic'   },
-    { id: 'ai_kareem', name: 'Kareem [AI]', color: '#06b6d4', personality: 'Explorer'   },
-    { id: 'ai_noor',   name: 'Noor [AI]',   color: '#a855f7', personality: 'Defensive'  },
+    { id: 'ai_zaid',   name: 'Zaid [AI]',   color: '#f97316', gender: 'boy',  personality: 'Aggressive' },
+    { id: 'ai_maya',   name: 'Maya [AI]',   color: '#ec4899', gender: 'girl', personality: 'Economic'   },
+    { id: 'ai_kareem', name: 'Kareem [AI]', color: '#06b6d4', gender: 'boy',  personality: 'Explorer'   },
+    { id: 'ai_noor',   name: 'Noor [AI]',   color: '#a855f7', gender: 'girl', personality: 'Defensive'  },
   ];
 
   function initSoloAiCompetitors() {
@@ -1764,11 +1764,12 @@
         if (!usedBases[bi]) { bIdx = bi; usedBases[bi] = true; break; }
       }
       if (bIdx < 0) continue;
-      var slot = C.WORLD.baseSlots[bIdx];
+      var slot = C.getBaseTransform(bIdx);
       list.push({
         id: r.id,
         name: r.name,
         avatarColor: r.color,
+        gender: r.gender || 'boy',
         personality: r.personality,
         baseIndex: bIdx,
         homeX: slot.x,
@@ -2671,6 +2672,9 @@
     }
 
     if (state.soloMode) {
+      if (state.snapshot && (!state.aiPlayers || !state.aiPlayers.length)) {
+        initSoloAiCompetitors();
+      }
       updateSoloAiCompetitors(dt, Date.now());
       if (state.snapshot && state.aiPlayers && state.aiPlayers.length) {
         // Keep AI avatar meshes smoothly interpolated
@@ -2678,9 +2682,9 @@
           var _ai = state.aiPlayers[_aiI];
           var _ae = avatarMeshes[_ai.id];
           if (!_ae) {
-            var _ag = M.createPlayerAvatar(_ai.name, _ai.avatarColor, false);
+            var _ag = M.createPlayerAvatar(_ai.name, _ai.avatarColor, false, _ai.gender || 'boy');
             scene.add(_ag);
-            _ae = { group: _ag, targetX: _ai.x, targetY: 0, targetZ: _ai.z, targetRotY: _ai.rotY, anim: _ai.anim, carryingId: null, stunned: false };
+            _ae = { group: _ag, gender: _ai.gender || 'boy', targetX: _ai.x, targetY: 0, targetZ: _ai.z, targetRotY: _ai.rotY, anim: _ai.anim, carryingId: null, stunned: false };
             avatarMeshes[_ai.id] = _ae;
           }
           _ae.targetX = _ai.x; _ae.targetY = 0; _ae.targetZ = _ai.z; _ae.targetRotY = _ai.rotY; _ae.anim = _ai.anim;
@@ -3520,8 +3524,7 @@
         state.soloMode = true;
         state.aiDifficulty = ($('ai-difficulty') && $('ai-difficulty').value) || 'normal';
         connectWebSocket(function () {
-          send({ type: 'join_public', token: state.token, displayName: getChosenName(), platform: CG.getPlatform(), localBackup: loadProfileLocal() });
-          setTimeout(initSoloAiCompetitors, 900);
+          send({ type: 'join_public', token: state.token, displayName: getChosenName(), gender: state.avatarGender, platform: CG.getPlatform(), localBackup: loadProfileLocal() });
         });
       };
     }
@@ -3530,7 +3533,7 @@
       state.soloMode = false;
       state.aiPlayers = [];
       connectWebSocket(function () {
-        send({ type: 'join_public', token: state.token, displayName: getChosenName(), platform: CG.getPlatform(), localBackup: loadProfileLocal() });
+        send({ type: 'join_public', token: state.token, displayName: getChosenName(), gender: state.avatarGender, platform: CG.getPlatform(), localBackup: loadProfileLocal() });
       });
     };
     $('btn-create-room').onclick = function () {
