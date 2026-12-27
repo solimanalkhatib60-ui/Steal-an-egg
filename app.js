@@ -2781,9 +2781,13 @@
     var lv = (state.profile && state.profile.speedLevel) || 1;
     var baseSpd = C.getSpeedForLevel ? C.getSpeedForLevel(lv) : 14.5;
     var big = getCurrentLiveSpeed();
-    // Every 10x milestone on your Speed display (100 -> 1K -> 10K -> 100K -> 1M -> 100M) adds real physical speed!
-    var logBoost = Math.max(0, Math.log10(Math.max(15, big)) - 1.17) * 9.8;
-    return Math.min(C.SPEED_CAP || 120.0, Math.max(baseSpd, 14.5 + logBoost));
+    // Exact 1:1 inverse of catalog's _displaySpeedBase(L): guarantees if displayed speed > monster sign, you outrun it!
+    var approxLv = lv;
+    if (big > 15) {
+      approxLv = Math.max(lv, Math.min(C.SPEED_MAX_LEVEL || 1000, Math.floor(1 + Math.log(Math.max(1, big / 15)) / Math.log(1.045))));
+    }
+    var matchedSpd = C.getSpeedForLevel ? C.getSpeedForLevel(approxLv) : baseSpd;
+    return Math.min(C.SPEED_CAP || 240.0, Math.max(baseSpd, matchedSpd));
   }
   function getCurrentLiveSpeed() {
     var base = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber((state.profile && state.profile.speedLevel) || 1, (state.profile && state.profile.speedXp) || 0) : 15;
