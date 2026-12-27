@@ -720,7 +720,7 @@
         if (msg.remainingEggs > 0 && msg.activeEvent) {
           state.secretEvent = { active: msg.activeEvent, nextSpawnAt: msg.activeEvent.expiresAt };
         } else {
-          state.secretEvent = { active: null, nextSpawnAt: msg.nextSpawnAt || (Date.now() + 180000) };
+          state.secretEvent = { active: null, nextSpawnAt: msg.nextSpawnAt || (Date.now() + 300000) };
         }
         if (msg.playerId === state.playerId) {
           SFX.stealSuccess();
@@ -730,8 +730,8 @@
         }
         break;
       case 'secret_egg_expired':
-        state.secretEvent = { active: null, nextSpawnAt: msg.nextSpawnAt || (Date.now() + 180000) };
-        showToast('⌛ The Secret Egg in ' + msg.zoneName + ' vanished! Next drop in 3 min.', 'info');
+        state.secretEvent = { active: null, nextSpawnAt: msg.nextSpawnAt || (Date.now() + 300000) };
+        showToast('⌛ The Secret Egg in ' + msg.zoneName + ' vanished! Next drop in 5 min.', 'info');
         break;
       case 'wild_egg_secured':
         if (msg.playerId === state.playerId) {
