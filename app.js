@@ -2711,9 +2711,13 @@
       for (var _cn in monsterMeshes) {
         var _cmm = monsterMeshes[_cn];
         if (!_cmm || !_cmm.nestGroup) continue;
-        var _vis = Math.abs(_cmm.nestGroup.position.z - _pz) <= _cullDist;
-        _cmm.nestGroup.visible = _vis;
-        if (_cmm.group) _cmm.group.visible = _vis;
+        var _nestVis = Math.abs(_cmm.nestGroup.position.z - _pz) <= _cullDist;
+        _cmm.nestGroup.visible = _nestVis;
+        if (_cmm.group) {
+          var _isChasing = _cmm.st === 'chase' || _cmm.st === 'attack' || _cmm.st === 'wake';
+          var _monVis = _isChasing || (Math.abs(_cmm.group.position.z - _pz) <= _cullDist);
+          _cmm.group.visible = _monVis;
+        }
       }
     }
 
