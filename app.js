@@ -1253,6 +1253,16 @@
             crLbl.position.y = 2.65;
             crLbl.scale.set(3.4, 0.88, 1);
             cm.add(crLbl);
+            // Scale creature size smoothly by its value/price: cheap pets stay small, expensive/Secret pets grow HUGE!
+            var _cVal = Math.max(10, Number(crDef.value || 0) + Number(crInc || 0) * 18);
+            var _cLog = Math.log10(_cVal);
+            var _cPriceScale = Math.max(0.78, Math.min(3.35, 0.78 + Math.max(0, _cLog - 2.4) * 0.22));
+            var _curVarSc = (cm.scale && cm.scale.x) ? cm.scale.x : 1.0;
+            cm.userData.baseScale = Number((_cPriceScale * Math.max(0.85, Math.min(1.35, _curVarSc))).toFixed(2));
+            // Keep label readable and proportional above giant expensive pets
+            var _lblComp = Math.max(0.42, 1 / Math.max(1, cm.userData.baseScale * 0.78));
+            crLbl.scale.set(3.4 * _lblComp, 0.88 * _lblComp, 1);
+            crLbl.position.y = 2.65 + (cm.userData.baseScale > 1.8 ? 0.35 : 0);
             cm.userData.incomeVal = crInc;
             cm.traverse(function (ch) { ch.frustumCulled = false; });
             ud.creatureContainer.add(cm);
