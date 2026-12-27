@@ -966,19 +966,28 @@
     var root = new THREE.Group();
     var zone = mDef.zoneId || 'meadow';
     var pTex = getCreatureTexture(mDef.primary, mDef.accent, zone === 'frost' ? 'fur' : (zone === 'astral' || zone === 'abyss' || zone === 'nova') ? 'nebula' : 'scales');
-    var pMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.42, metalness: (zone === 'astral' || zone === 'abyss' || zone === 'nova') ? 0.55 : 0.12 });
-    var sMat = new THREE.MeshStandardMaterial({ color: mDef.secondary, roughness: 0.48 });
-    var aMat = new THREE.MeshStandardMaterial({ color: mDef.accent, emissive: mDef.accent, emissiveIntensity: 0.72, roughness: 0.22 });
-    var noseMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.35 });
+    if (pTex) pTex.needsUpdate = true;
+    var pMat = new THREE.MeshLambertMaterial({ color: '#ffffff', map: pTex, side: THREE.DoubleSide });
+    var sMat = new THREE.MeshLambertMaterial({ color: mDef.secondary, side: THREE.DoubleSide });
+    var aMat = new THREE.MeshLambertMaterial({ color: mDef.accent, emissive: mDef.accent, emissiveIntensity: 0.65, side: THREE.DoubleSide });
+    var noseMat = new THREE.MeshLambertMaterial({ color: '#0f172a' });
     var eyeMat = new THREE.MeshBasicMaterial({ color: '#ff0026' });
     var eyeWMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 
     var body = new THREE.Group();
-    body.scale.set(1.16, 1.16, 1.16);
+    body.scale.set(2.55, 2.55, 2.55);
     var dangerRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.75, 2.35, 24),
-      new THREE.MeshBasicMaterial({ color: '#dc2626', transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+      new THREE.RingGeometry(3.6, 4.7, 28),
+      new THREE.MeshBasicMaterial({ color: mDef.accent || '#dc2626', transparent: true, opacity: 0.52, side: THREE.DoubleSide })
     );
+    // Subtle inner aura ring for towering Roblox-style boss presence
+    var innerRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.0, 2.7, 24),
+      new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.34, side: THREE.DoubleSide })
+    );
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.06;
+    root.add(innerRing);
     dangerRing.rotation.x = -Math.PI / 2;
     dangerRing.position.y = 0.08;
     root.add(dangerRing);
@@ -1350,7 +1359,7 @@
     }
 
     var tag = makeNameSprite('⚠ ' + mDef.name + ' (Lv.' + mDef.level + ')', '#fda4af');
-    tag.position.y = 5.45;
+    tag.position.y = 10.6;
     root.add(tag);
 
     // Bigger, more imposing guardian scale across the whole map!
