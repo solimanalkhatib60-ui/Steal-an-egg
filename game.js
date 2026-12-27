@@ -669,10 +669,13 @@ class GameServer {
           const kdx = aimX - target.x;
           const kdz = Math.max(25, aimZ - target.z);
           const kd = Math.hypot(kdx, kdz) || 1;
-          const launchPower = Math.max(105, Math.min(260, kd * 0.92));
+          // Distance-scaled monster strength: the deeper the biome, the MUCH harder & higher they launch you!
+          const depthRatio = Math.min(1, Math.max(0, (Catalog.WORLD.safeLineZ - m.z) / 13500));
+          const baseLaunch = 110 + depthRatio * 570;
+          const launchPower = Math.max(baseLaunch, Math.min(720, Math.max(baseLaunch, kd * (0.9 + depthRatio * 0.65))));
           const kx = (kdx / kd) * launchPower;
           const kz = (kdz / kd) * launchPower;
-          const ky = 26.5;
+          const ky = Number((24 + depthRatio * 44).toFixed(1));
 
           // Drop carried wild egg onto the ground!
           let droppedInfo = null;
@@ -695,8 +698,9 @@ class GameServer {
             }
           }
 
-          target.stunnedUntil = now + 2600;
-          target.knockedUntil = now + 2900;
+          const stunMs = Math.round(2200 + depthRatio * 2000);
+          target.stunnedUntil = now + stunMs;
+          target.knockedUntil = now + stunMs + 350;
           target.anim = 'hit';
 
           const mDef = Catalog.getMonsterById(m.monsterId);
