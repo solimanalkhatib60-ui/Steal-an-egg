@@ -2809,8 +2809,15 @@
     return Math.min(C.SPEED_CAP || 240.0, Math.max(baseSpd, matchedSpd));
   }
   function getCurrentLiveSpeed() {
+    var hasProf = !!(state.profile && state.profile.speedLevel);
     var base = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber((state.profile && state.profile.speedLevel) || 1, (state.profile && state.profile.speedXp) || 0) : 15;
     if (!state.liveSpeedValue || state.liveSpeedValue <= 0) {
+      state.liveSpeedValue = base;
+    } else if (hasProf && state.liveSpeedValue > base * 3 + 5000) {
+      // Auto-clear any stale glitched 7T+ value cached in localStorage so treadmill ticks visibly again!
+      state.liveSpeedValue = base;
+      try { localStorage.setItem('hs_live_speed', String(Math.floor(base))); } catch (_e) {}
+    } else if (hasProf && state.liveSpeedValue < base) {
       state.liveSpeedValue = base;
     }
     return state.liveSpeedValue;
