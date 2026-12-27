@@ -1633,6 +1633,28 @@
       });
     }
 
+    // Pulsing Secret Egg Marker on Minimap so you can ALWAYS spot it!
+    var mmSec = state.secretEvent && state.secretEvent.active;
+    if (mmSec) {
+      var sx = mx(mmSec.x);
+      var sy = mz(mmSec.z);
+      var pulse = 5 + Math.sin(Date.now() * 0.008) * 2.5;
+      ctx.save();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = mmSec.color || '#f472b6';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = 'bold 9px sans-serif';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('★ SEC', Math.min(w - 34, Math.max(2, sx + 6)), Math.max(10, sy + 3));
+      ctx.restore();
+    }
+
     if (state.snapshot) {
       state.snapshot.players.forEach(function (pl) {
         ctx.fillStyle = pl.id === state.playerId ? '#ffffff' : '#38bdf8';
