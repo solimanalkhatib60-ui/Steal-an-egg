@@ -2183,26 +2183,21 @@
           var baseMultNow = C.getBaseTreadmillMult ? C.getBaseTreadmillMult(tmLvNow) : (2.0 + tmLvNow * 1.25);
           var eqTrNow = (state.profile && state.profile.equippedTrail) || null;
           var trMultNow = C.getTrailMult ? C.getTrailMult(eqTrNow) : 1.0;
-          var actualRatePerSec = onEventPad
-            ? Math.round(baseRateNow * padMult)
-            : (padMult > baseMultNow ? Math.round(baseRateNow * (padMult / baseMultNow)) : baseRateNow);
-          state.liveSpeedValue = getCurrentLiveSpeed() + actualRatePerSec * Math.min(0.05, Math.max(0.001, dt));
-          var liveBig = C.formatCompact(Math.floor(state.liveSpeedValue));
+          var sLvNow = (state.profile && state.profile.speedLevel) || 1;
+          var sXpNow = (state.profile && state.profile.speedXp) || 0;
+          var reqXpNow = C.getSpeedXpForNextLevel ? C.getSpeedXpForNextLevel(sLvNow) : 100;
+          var effBaseNow = onEventPad ? baseMultNow : Math.max(baseMultNow, padMult);
+          var totMultNow = effBaseNow * trMultNow * (onEventPad ? padMult : 1.0);
+          var tickXpNow = Math.min(10 * totMultNow, reqXpNow * 0.22);
+          var xpPerSecNow = tickXpNow / 0.32;
+          var curDispNow = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber(sLvNow, 0) : 15;
+          var nxtDispNow = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber(sLvNow + 1, 0) : (curDispNow + 55);
+          var realGainPerSec = Math.max(1, Math.round((nxtDispNow - curDispNow) * Math.min(1, xpPerSecNow / Math.max(1, reqXpNow))));
+          var liveBig = C.formatCompact(Math.floor(getCurrentLiveSpeed()));
           if ($('hud-speed-val')) $('hud-speed-val').textContent = liveBig + ' (' + Math.round(getPhysicalSpeedFromLive()) + ' u/s)';
-          if (!state._lastSpeedSave || nowMs - state._lastSpeedSave >= 1000) {
-            state._lastSpeedSave = nowMs;
-            try { localStorage.setItem('hs_live_speed', String(Math.floor(state.liveSpeedValue))); } catch (e) {}
-          }
           if (trainBanner) {
-            var baseNoTrail = getTmRatePerSec(tmLvNow, 1.0);
-            var multFormula = '';
-            if (trMultNow > 1 || onEventPad) {
-              multFormula = ' = ' + C.formatCompact(baseNoTrail)
-                + (trMultNow > 1 ? '×' + trMultNow : '')
-                + (onEventPad ? '×' + padMult : '');
-            }
             trainBanner.style.display = 'block';
-            trainBanner.textContent = '🏃 ⚡ ' + liveBig + ' (+' + C.formatCompact(actualRatePerSec) + '/s' + multFormula + ')';
+            trainBanner.textContent = '🏃 ⚡ ' + liveBig + ' (+' + C.formatCompact(realGainPerSec) + '/s)';
           }
           if (!state._lastTrainTick || nowMs - state._lastTrainTick >= 320) {
             send({ type: 'move', x: state.localPos.x, y: state.localPos.y, z: state.localPos.z, rotY: state.localPos.rotY, anim: 'sprint' });
@@ -2860,18 +2855,11 @@
     return Math.min(C.SPEED_CAP || 320.0, Math.max(baseSpd, matchedSpd));
   }
   function getCurrentLiveSpeed() {
-    var hasProf = !!(state.profile && state.profile.speedLevel);
-    var base = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber((state.profile && state.profile.speedLevel) || 1, (state.profile && state.profile.speedXp) || 0) : 15;
-    if (!state.liveSpeedValue || state.liveSpeedValue <= 0) {
-      state.liveSpeedValue = base;
-    } else if (hasProf && state.liveSpeedValue > base * 3 + 5000) {
-      // Auto-clear any stale glitched 7T+ value cached in localStorage so treadmill ticks visibly again!
-      state.liveSpeedValue = base;
-      try { localStorage.setItem('hs_live_speed', String(Math.floor(base))); } catch (_e) {}
-    } else if (hasProf && state.liveSpeedValue < base) {
-      state.liveSpeedValue = base;
-    }
-    return state.liveSpeedValue;
+    var sLv = (state.profile && state.profile.speedLevel) || 1;
+    var sXp = (state.profile && state.profile.speedXp) || 0;
+    var serverDisp = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber(sLv, sXp) : 15;
+    state.liveSpeedValue = serverDisp;
+    return serverDisp;
   }
 
   // Modals
