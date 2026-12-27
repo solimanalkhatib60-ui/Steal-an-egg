@@ -849,7 +849,7 @@
 
   function getGateStats(gateLevel) {
     var lvl = gateLevel || 0;
-    return { lockDurationSec: 20 + lvl * 8, cooldownSec: Math.max(8, 22 - lvl * 3) };
+    return { lockDurationSec: 600 + lvl * 60, cooldownSec: 0 };
   }
 
   function getShieldStats(shieldLevel) {
