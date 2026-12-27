@@ -1513,7 +1513,7 @@
     });
 
     // === ONE CONTINUOUS STRAIGHT CENTRAL HIGHWAY (z = +360 -> -8780, zero overlap / zero z-fighting) ===
-    var hwMinZ = -13280;
+    var hwMinZ = -14505;
     var hwMaxZ = 360;
     var hwLen = hwMaxZ - hwMinZ;
     var hwMid = (hwMaxZ + hwMinZ) / 2;
