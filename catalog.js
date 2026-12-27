@@ -925,9 +925,19 @@
 
   function getMinSpeedForMonster(monsterDef) {
     if (!monsterDef) return 15;
-    var reqPhys = (Number(monsterDef.speed) || 15) * 1.05;
-    var exp = 1.17 + Math.max(0, (reqPhys - 14.5) / 9.8);
-    return Math.max(15, Math.round(Math.pow(10, Math.min(exp, 15))));
+    // Exact 1:1 match with player's REAL carry speed!
+    // Finds the lowest speedLevel where (playerSpeed * carrySpeedMult) > monster.speed
+    // so if your displayed speed > sign number, you genuinely outrun the monster while carrying an egg!
+    var carryMult = (WORLD && WORLD.carrySpeedMult) ? WORLD.carrySpeedMult : 0.82;
+    var targetPhys = (Number(monsterDef.speed) || 15) * 1.02;
+    var reqLevel = SPEED_MAX_LEVEL;
+    for (var lv = 1; lv <= SPEED_MAX_LEVEL; lv++) {
+      if (getSpeedForLevel(lv) * carryMult >= targetPhys) {
+        reqLevel = lv;
+        break;
+      }
+    }
+    return Math.max(15, Math.round(_displaySpeedBase(reqLevel)));
   }
 
   // 12 Live Guarded Wild Egg Nests stretched down the huge straight rectangular corridor!
