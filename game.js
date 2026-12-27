@@ -1609,9 +1609,11 @@ class GameServer {
       return;
     }
 
+    const oSlots = Catalog.getBaseMaxSlots ? Catalog.getBaseMaxSlots(targetOwner.account.upgrades.slots || 0) : 8;
+    const oScale = 1.25 + Math.max(0, oSlots - 8) * 0.11;
     const slotOffset = Catalog.WORLD.slotOffsets[egg.slotIndex] || { x: 0, z: 0 };
-    const eggWorld = Catalog.localToWorld(targetOwner.baseIndex, slotOffset.x, slotOffset.z);
-    if (dist2D(player.x, player.z, eggWorld.x, eggWorld.z) > Math.max(18.0, Catalog.WORLD.stealRange + 8.0)) {
+    const eggWorld = Catalog.localToWorld(targetOwner.baseIndex, slotOffset.x * oScale, slotOffset.z * oScale);
+    if (dist2D(player.x, player.z, eggWorld.x, eggWorld.z) > Math.max(24.0, (Catalog.WORLD.stealRange + 12.0) * oScale)) {
       player.ws.send({ type: 'error', message: 'Move closer to the egg to steal it!' });
       return;
     }
