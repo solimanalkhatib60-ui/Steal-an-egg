@@ -994,29 +994,15 @@ class GameServer {
       if (!room) room = this._findPublicRoom();
     }
 
-    // Reconnection handling. If this account is already actively connected from
-    // another device/browser in this room, keep that connection alive and create
-    // a separate room avatar for the second client instead of replacing it.
+    // Reconnection handling
     let player = room.players.get(account.playerId);
-    if (player && player.ws && !player.ws.closed) {
-      player = null;
-    }
-
-    // Recover a disconnected session for this account when possible.
-    if (!player) {
-      for (const candidate of room.players.values()) {
-        if (candidate.account && candidate.account.token === account.token &&
-            (!candidate.ws || candidate.ws.closed)) {
-          player = candidate;
-          break;
-        }
-      }
-    }
-
     if (player) {
       if (room.pendingTimers.has(player.id)) {
         clearTimeout(room.pendingTimers.get(player.id));
         room.pendingTimers.delete(player.id);
+      }
+      if (player.ws && player.ws !== ws && !player.ws.closed) {
+        player.ws.close(4000, 'Replaced by new session');
       }
       player.ws = ws;
       player.platform = platform;
@@ -1029,9 +1015,7 @@ class GameServer {
       const spawn = Catalog.localToWorld(baseIndex, 0, 11.5);
       const baseT = Catalog.getBaseTransform(baseIndex);
       player = {
-        id: room.players.has(account.playerId)
-          ? `${account.playerId}_${crypto.randomBytes(4).toString('hex')}`
-          : account.playerId,
+        id: account.playerId,
         ws,
         account,
         platform,
@@ -1141,7 +1125,7 @@ class GameServer {
       if (!blocked) continue;
       const ownerP = room.players.get(base.ownerId);
       const oMaxSlots = ownerP ? Catalog.getBaseMaxSlots(ownerP.account.upgrades.slots || 0) : (Catalog.WORLD.baseStartSlots || 8);
-      const baseScale = 1.20 + Math.max(0, oMaxSlots - 8) * 0.045;
+      const baseScale = 1.25 + Math.max(0, oMaxSlots - 8) * 0.11;
       const nextLocal = Catalog.worldToLocal(base.index, nx, nz);
       const hw = (Catalog.WORLD.baseWidth / 2) * baseScale + 1.1;
       const hd = (Catalog.WORLD.baseDepth / 2) * baseScale + 1.1;
@@ -1482,7 +1466,7 @@ class GameServer {
     }
     const tmOff = Catalog.WORLD.baseTreadmillOffset || { x: 8.2, z: 14.8 };
     const slotsNow = Catalog.getBaseMaxSlots ? Catalog.getBaseMaxSlots(player.account.upgrades.slots || 0) : 8;
-    const baseScale = 1.20 + Math.max(0, slotsNow - 8) * 0.045;
+    const baseScale = 1.25 + Math.max(0, slotsNow - 8) * 0.11;
     const tmPos = Catalog.localToWorld(player.baseIndex, tmOff.x * baseScale, tmOff.z * baseScale);
     const onBaseTm = Math.hypot(player.x - tmPos.x, player.z - tmPos.z) <= 5.0;
     if (!onBaseTm && eventMult <= 0 && padMult <= 0) return;
