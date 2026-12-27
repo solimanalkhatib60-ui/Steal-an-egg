@@ -2110,6 +2110,9 @@
           }
         }
       }
+      var _bVelObj = { vx: state.velX };
+      resolveBridgeRailings(state.localPos, _bVelObj);
+      state.velX = _bVelObj.vx;
       state.localPos.x = Math.max(wb.minX + 1.5, Math.min(wb.maxX - 1.5, state.localPos.x));
       state.localPos.z = Math.max(wb.minZ + 1.5, Math.min(wb.maxZ - 1.5, state.localPos.z));
 
@@ -2408,12 +2411,20 @@
         }
       }
 
-      // Gravity, jumping, falling & landing
+      // Gravity, jumping, falling & landing (with real 3D bridge deck elevation!)
+      var _gY = state.isTraining ? 0.46 : getWorldGroundY(state.localPos.x, state.localPos.z);
+      if (state.onGround && !state.isTraining) {
+        if (state.localPos.y > _gY + 0.35) {
+          state.onGround = false; // walked off elevated bridge edge -> fall with gravity!
+        } else {
+          state.localPos.y = _gY;
+        }
+      }
       if (!state.onGround) {
         state.velY -= 28 * dt;
         state.localPos.y += state.velY * dt;
-        if (state.localPos.y <= 0) {
-          state.localPos.y = 0;
+        if (state.localPos.y <= _gY) {
+          state.localPos.y = _gY;
           state.velY = 0;
           state.onGround = true;
           state.landTimer = 0.16;
@@ -2796,6 +2807,46 @@
     // Treadmill console is at base local -z, so facing forward into it is t.rotY + Math.PI
     return { x: tmW.x, z: tmW.z, rotY: (t.rotY || 0) + Math.PI };
   }
+
+  // === 3D BRIDGE PHYSICS (solid decks, smooth ramps & railing collision) ===
+  function getBridgeInfoAt(z) {
+    if (!C || !C.ZONES) return null;
+    for (var i = 0; i < C.ZONES.length; i++) {
+      var zn = C.ZONES[i];
+      if (zn.id === 'meadow') continue;
+      var zMid = (zn.zMax + zn.zMin) * 0.5;
+      if (Math.abs(z - zMid) <= 23) {
+        return { zMid: zMid, dz: Math.abs(z - zMid) };
+      }
+    }
+    return null;
+  }
+  function getWorldGroundY(x, z) {
+    var bi = getBridgeInfoAt(z);
+    if (!bi || Math.abs(x) > 13.0) return 0;
+    // Flat solid deck at y=1.18 (|dz| <= 17), smooth ramps from 17..23 down to y=0
+    if (bi.dz <= 17.0) return 1.18;
+    var t = Math.max(0, Math.min(1, (23.0 - bi.dz) / 6.0));
+    return 1.18 * t;
+  }
+  function resolveBridgeRailings(pos, vel) {
+    var bi = getBridgeInfoAt(pos.z);
+    if (!bi || bi.dz > 17.0) return;
+    if ((pos.y || 0) >= 2.55) return; // jumped cleanly over railing
+    var railX = 12.2;
+    var halfThick = 0.95; // rail half width + player radius
+    var ax = Math.abs(pos.x);
+    if (ax > railX - halfThick && ax < railX + halfThick) {
+      var sign = pos.x >= 0 ? 1 : -1;
+      if (ax < railX) {
+        pos.x = sign * (railX - halfThick);
+      } else {
+        pos.x = sign * (railX + halfThick);
+      }
+      if (vel) vel.vx = 0;
+    }
+  }
+
   function getPhysicalSpeedFromLive() {
     var lv = (state.profile && state.profile.speedLevel) || 1;
     var baseSpd = C.getSpeedForLevel ? C.getSpeedForLevel(lv) : 14.5;
@@ -2806,7 +2857,7 @@
       approxLv = Math.max(lv, Math.min(C.SPEED_MAX_LEVEL || 1000, Math.floor(1 + Math.log(Math.max(1, big / 15)) / Math.log(1.045))));
     }
     var matchedSpd = C.getSpeedForLevel ? C.getSpeedForLevel(approxLv) : baseSpd;
-    return Math.min(C.SPEED_CAP || 240.0, Math.max(baseSpd, matchedSpd));
+    return Math.min(C.SPEED_CAP || 320.0, Math.max(baseSpd, matchedSpd));
   }
   function getCurrentLiveSpeed() {
     var hasProf = !!(state.profile && state.profile.speedLevel);
