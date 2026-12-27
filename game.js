@@ -65,8 +65,8 @@ class Room {
         wakingUntil: 0, // 'guard' | 'chase' | 'attack' | 'return'
         targetId: null,
         eggAvailable: true,
-        eggsLeft: 5,
-        maxEggs: 5,
+        eggsLeft: 8,
+        maxEggs: 8,
         eggRespawnAt: 0,
         droppedEgg: null, // { x, z, dropAt, returnAt, eggId }
         lastAttackAt: 0,
@@ -443,7 +443,7 @@ class GameServer {
       return;
     }
 
-    if (typeof m.eggsLeft !== 'number') m.eggsLeft = 5;
+    if (typeof m.eggsLeft !== 'number') m.eggsLeft = 8;
     if (!isRecover) m.eggsLeft = Math.max(0, m.eggsLeft - 1);
     m.eggAvailable = m.eggsLeft > 0;
     if (m.eggsLeft <= 0 && !m.eggRespawnAt) m.eggRespawnAt = now + 30000;
@@ -556,7 +556,7 @@ class GameServer {
     if (room._wasNight === false && isNight) {
       for (const rm of room.monsters) {
         if (!rm.droppedEgg) {
-          rm.eggsLeft = rm.maxEggs || 5;
+          rm.eggsLeft = rm.maxEggs || 8;
           rm.eggAvailable = true;
           rm.eggRespawnAt = 0;
         }
@@ -585,7 +585,7 @@ class GameServer {
 
       // Guaranteed nest egg respawn & failsafe: NEVER let a nest stay empty permanently!
       if (m.eggRespawnAt && now >= m.eggRespawnAt) {
-        m.eggsLeft = m.maxEggs || 5;
+        m.eggsLeft = m.maxEggs || 8;
         m.eggAvailable = true;
         m.eggRespawnAt = 0;
       } else if (!m.eggAvailable && !m.eggRespawnAt && !m.droppedEgg) {
@@ -622,7 +622,7 @@ class GameServer {
       }
 
       if (m.eggRespawnAt && now >= m.eggRespawnAt) {
-        m.eggsLeft = m.maxEggs || 5;
+        m.eggsLeft = m.maxEggs || 8;
         m.eggAvailable = true;
         m.eggRespawnAt = 0;
       }
