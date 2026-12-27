@@ -527,31 +527,47 @@
     }
     bar.style.display = 'flex';
     bar.innerHTML = '';
-    inv.slice(0, 6).forEach(function (item) {
-      var egg = C.getEggById(item.eggId);
-      if (!egg) return;
-      var rar = C.RARITIES[egg.rarity] || { color: '#94a3b8' };
+    var combined = [];
+    inv.forEach(function (item) { combined.push({ kind: 'egg', data: item }); });
+    storedPets.forEach(function (cr) { combined.push({ kind: 'pet', data: cr }); });
+
+    function makeHotbarItemBtn(entry) {
       var btn = document.createElement('button');
       btn.className = 'hotbar-slot';
-      btn.style.borderColor = rar.color;
-      btn.innerHTML = '<span class="hb-emoji">🥚</span><span>Lv.' + egg.level + '</span><span class="hb-sub">ضعها هنا</span>';
-      btn.onclick = function () { placeEggAtPlayerSpot(item.uid); };
-      bar.appendChild(btn);
-    });
-    storedPets.slice(0, 6).forEach(function (cr) {
-      var cDef = C.getCreatureById(cr.creatureId);
-      if (!cDef) return;
-      var rar = C.RARITIES[cDef.rarity] || { color: '#94a3b8' };
-      var btn = document.createElement('button');
-      btn.className = 'hotbar-slot';
-      btn.style.borderColor = rar.color;
-      btn.style.background = 'rgba(15,23,42,0.92)';
-      btn.innerHTML = '<span class="hb-emoji">🐾</span><span>' + cDef.name.slice(0, 10) + '</span><span class="hb-sub">محفوظ (ضعه بالبيت)</span>';
-      btn.onclick = function () {
-        send({ type: 'place_stored_pet', creatureUid: cr.uid });
-      };
-      bar.appendChild(btn);
-    });
+      if (entry.kind === 'egg') {
+        var egg = C.getEggById(entry.data.eggId);
+        if (!egg) return null;
+        var rar = C.RARITIES[egg.rarity] || { color: '#94a3b8' };
+        btn.style.borderColor = rar.color;
+        btn.innerHTML = '<span class="hb-emoji">🥚</span><span>Lv.' + egg.level + '</span><span class="hb-sub">ضعها هنا</span>';
+        btn.onclick = function () { placeEggAtPlayerSpot(entry.data.uid); };
+      } else {
+        var cDef = C.getCreatureById(entry.data.creatureId);
+        if (!cDef) return null;
+        var pRar = C.RARITIES[cDef.rarity] || { color: '#94a3b8' };
+        btn.style.borderColor = pRar.color;
+        btn.style.background = 'rgba(15,23,42,0.92)';
+        btn.innerHTML = '<span class="hb-emoji">🐾</span><span>' + cDef.name.slice(0, 10) + '</span><span class="hb-sub">محفوظ (ضعه بالبيت)</span>';
+        btn.onclick = function () { send({ type: 'place_stored_pet', creatureUid: entry.data.uid }); };
+      }
+      return btn;
+    }
+
+    // Only 1-2 items -> keep them directly at the bottom! More than 2 -> put the rest in the Backpack!
+    if (combined.length <= 2) {
+      combined.forEach(function (entry) {
+        var b = makeHotbarItemBtn(entry);
+        if (b) bar.appendChild(b);
+      });
+    } else {
+      var bagBtn = document.createElement('button');
+      bagBtn.className = 'hotbar-slot';
+      bagBtn.style.borderColor = '#fbbf24';
+      bagBtn.style.background = 'linear-gradient(135deg, rgba(180,83,9,0.92), rgba(15,23,42,0.95))';
+      bagBtn.innerHTML = '<span class="hb-emoji">🎒</span><span>الشنطة</span><span class="hb-sub">' + combined.length + ' عنصر</span>';
+      bagBtn.onclick = function () { openModal('backpack'); };
+      bar.appendChild(bagBtn);
+    }
   }
 
   function handleServerMessage(msg) {
@@ -2906,6 +2922,48 @@
     var bodyEl = $('modal-body');
     tabsEl.innerHTML = '';
     bodyEl.innerHTML = '';
+
+    if (state.activeModal === 'backpack') {
+      titleEl.textContent = '🎒 الشنطة (البيض والحيوانات المحفوظة)';
+      var bInv = (state.profile && state.profile.inventoryEggs) || [];
+      var bPets = ((state.profile && state.profile.creatures) || []).filter(function (c) { return !!c.stored; });
+      if (bInv.length === 0 && bPets.length === 0) {
+        bodyEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;">الشنطة فاضية حالياً.</div>';
+        return;
+      }
+      var bh = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:6px;">';
+      bInv.forEach(function (item) {
+        var eg = C.getEggById(item.eggId);
+        if (!eg) return;
+        var er = C.RARITIES[eg.rarity] || { color: '#94a3b8', name: eg.rarity };
+        bh += '<div class="card" style="border:2px solid ' + er.color + ';text-align:center;padding:10px;">';
+        bh += '<div style="font-size:28px;">🥚</div>';
+        bh += '<div style="font-weight:900;font-size:13px;margin:4px 0;">Lv.' + eg.level + ' ' + eg.name + '</div>';
+        bh += '<div style="font-size:11px;color:' + er.color + ';margin-bottom:8px;">' + (er.name || eg.rarity) + '</div>';
+        bh += '<button class="btn btn-primary" data-bp-egg="' + item.uid + '" style="width:100%;padding:6px 8px;font-size:12px;">ضعها هنا</button>';
+        bh += '</div>';
+      });
+      bPets.forEach(function (cr) {
+        var cd = C.getCreatureById(cr.creatureId);
+        if (!cd) return;
+        var pr = C.RARITIES[cd.rarity] || { color: '#94a3b8', name: cd.rarity };
+        bh += '<div class="card" style="border:2px solid ' + pr.color + ';text-align:center;padding:10px;">';
+        bh += '<div style="font-size:28px;">🐾</div>';
+        bh += '<div style="font-weight:900;font-size:13px;margin:4px 0;">' + cd.name + '</div>';
+        bh += '<div style="font-size:11px;color:' + pr.color + ';margin-bottom:8px;">' + (pr.name || cd.rarity) + '</div>';
+        bh += '<button class="btn btn-secondary" data-bp-pet="' + cr.uid + '" style="width:100%;padding:6px 8px;font-size:12px;">ضعه بالبيت</button>';
+        bh += '</div>';
+      });
+      bh += '</div>';
+      bodyEl.innerHTML = bh;
+      bodyEl.querySelectorAll('[data-bp-egg]').forEach(function (b) {
+        b.onclick = function () { placeEggAtPlayerSpot(b.getAttribute('data-bp-egg')); closeModal(); };
+      });
+      bodyEl.querySelectorAll('[data-bp-pet]').forEach(function (b) {
+        b.onclick = function () { send({ type: 'place_stored_pet', creatureUid: b.getAttribute('data-bp-pet') }); closeModal(); };
+      });
+      return;
+    }
 
     if (state.activeModal === 'settings') {
       titleEl.textContent = '⚙ Settings & Graphics';
