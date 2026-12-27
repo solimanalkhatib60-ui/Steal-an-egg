@@ -199,13 +199,13 @@
   // === 1000+ SPEED TRAINING & RUNNING PROGRESSION ===
   const SPEED_MAX_LEVEL = 1000;
   const SPEED_BASE = 14.5;
-  const SPEED_CAP = 240.0;
+  const SPEED_CAP = 320.0;
 
   function getSpeedForLevel(lvl) {
     var L = Math.max(1, Math.min(SPEED_MAX_LEVEL, Math.floor(lvl || 1)));
     var t = (L - 1) / (SPEED_MAX_LEVEL - 1);
     // Responsive square-root curve: big noticeable jumps in Lv.1-100, smooth cap at 50!
-    return Number((SPEED_BASE + (SPEED_CAP - SPEED_BASE) * Math.pow(t, 0.42)).toFixed(2));
+    return Number((SPEED_BASE + (SPEED_CAP - SPEED_BASE) * Math.pow(t, 0.48)).toFixed(2));
   }
 
   function getSpeedXpForNextLevel(lvl) {
