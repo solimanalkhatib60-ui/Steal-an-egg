@@ -637,7 +637,15 @@ class GameServer {
         // Predictive intercept for smarter monsters!
         let tx = target.x;
         let tz = target.z;
-        if (m.intelligence === 'intercept') {
+        const mDef = Catalog.getMonsterById(m.monsterId);
+        const minSign = Catalog.getMinSpeedForMonster ? Catalog.getMinSpeedForMonster(mDef) : 15;
+        const targetDispSpd = Catalog.getDisplaySpeedNumber
+          ? Catalog.getDisplaySpeedNumber(target.account.speedLevel || 1, target.account.speedXp || 0)
+          : 15;
+        const targetCarrySpd = Catalog.getSpeedForLevel(target.account.speedLevel || 1) * (Catalog.WORLD.carrySpeedMult || 0.82);
+        const isFasterThanSign = targetDispSpd > minSign;
+
+        if (m.intelligence === 'intercept' && !isFasterThanSign) {
           const lead = Math.min(0.42, bestDist / Math.max(10, m.speed * 2));
           tx += Math.sin(target.rotY) * lead * 8.0;
           tz += Math.cos(target.rotY) * lead * 8.0;
@@ -645,7 +653,13 @@ class GameServer {
         const dx = tx - m.x;
         const dz = tz - m.z;
         const d = Math.hypot(dx, dz) || 0.001;
-        const spd = m.speed;
+        let spd = m.speed;
+        if (isFasterThanSign) {
+          // Strict sign guarantee: if player speed > sign, monster can NEVER outrun them!
+          const gapRatio = targetDispSpd / Math.max(1, minSign);
+          const capMult = Math.max(0.45, Math.min(0.80, 0.80 / Math.pow(gapRatio, 0.16)));
+          spd = Math.min(spd, targetCarrySpd * capMult);
+        }
 
         const step = Math.min(d, spd * dt);
         const nx = m.x + (dx / d) * step;
@@ -1105,7 +1119,7 @@ class GameServer {
     }
 
     const basePlayerSpeed = Catalog.getSpeedForLevel(player.account.speedLevel || 1);
-    const maxStep = basePlayerSpeed * speedMult * dt * 1.45 + 0.75;
+    const maxStep = basePlayerSpeed * speedMult * dt * 1.55 + 1.0;
     const dx = tx - player.x;
     const dz = tz - player.z;
     const dist = Math.hypot(dx, dz);
@@ -1871,15 +1885,14 @@ class GameServer {
       const evPool = Catalog.EVENT_EGG_TYPES || [{ id: 'secret', label: 'SECRET EGG', badge: '🌟 SECRET', color: '#f472b6', beam: '#f472b6' }];
       const evType = evPool[Math.floor(Math.random() * evPool.length)];
       const spawnCount = 1 + Math.floor(Math.random() * 10); // Random 1..10 eggs!
-      // Distance scaling: closer to Safe Zone = lower egg level & value; farther = up to Lv.100!
-      const distFrac = Catalog.ZONES.length > 1 ? zIdx / (Catalog.ZONES.length - 1) : 1;
-      const secretEggLv = Math.max(8, Math.min(100, Math.round(10 + distFrac * 90)));
+      // Secret Event Eggs are ALWAYS rare, high-tier & expensive (Lv.95-100 = 41.02T+)!
+      const secretEggLv = 95 + Math.floor(Math.random() * 6);
       const secretEggId = 'egg_lv_' + secretEggLv;
       room.secretEvent.active = {
         eggsLeft: spawnCount,
         maxEggs: spawnCount,
         eggLevel: secretEggLv,
-        valueMult: Number((0.25 + distFrac * 0.75).toFixed(2)),
+        valueMult: 1.0,
         id: 'sec_' + now,
         eggId: secretEggId,
         eventType: evType.id,
