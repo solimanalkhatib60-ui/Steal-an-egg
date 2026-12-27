@@ -1490,9 +1490,10 @@ class GameServer {
     if (!onBaseTm && eventMult <= 0 && padMult <= 0) return;
     const effectiveBase = eventMult > 0 ? baseMult : Math.max(baseMult, padMult);
     const totalMult = effectiveBase * trailMult * (eventMult > 0 ? eventMult : 1.0);
-    // Balanced RPG treadmill XP: scales strictly with treadmill level & never skips the whole game!
+    // Balanced RPG treadmill XP: base cap scales smoothly WITH Trail & Event multipliers so buying trails ALWAYS multiplies!
     const reqNow = Catalog.getSpeedXpForNextLevel(player.account.speedLevel || 1);
-    const maxTickXp = reqNow * 0.05;
+    const multBoostCap = Math.min(0.45, 0.05 * Math.max(1, trailMult) * (eventMult > 0 ? Math.min(3, eventMult / 5) : 1));
+    const maxTickXp = reqNow * multBoostCap;
     const rawXp = 2.5 * totalMult;
     const xp = Number(Math.min(rawXp, maxTickXp).toFixed(1));
     player.anim = player.account.speedLevel >= 20 ? 'sprint' : 'run';
@@ -1891,7 +1892,7 @@ class GameServer {
       const sx = Math.random() < 0.5 ? -8 : 8;
       const evPool = Catalog.EVENT_EGG_TYPES || [{ id: 'secret', label: 'SECRET EGG', badge: '🌟 SECRET', color: '#f472b6', beam: '#f472b6' }];
       const evType = evPool[Math.floor(Math.random() * evPool.length)];
-      const spawnCount = 1 + Math.floor(Math.random() * 10); // Random 1..10 eggs!
+      const spawnCount = 1; // Single Secret Egg per event — disappears immediately once grabbed!
       // Secret Event Eggs are ALWAYS rare, high-tier & expensive (Lv.95-100 = 41.02T+)!
       const secretEggLv = 95 + Math.floor(Math.random() * 6);
       const secretEggId = 'egg_lv_' + secretEggLv;
