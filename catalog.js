@@ -373,7 +373,7 @@
       ['#84cc16', '#3f6212', '#fef08a'], ['#fcd34d', '#92400e', '#e7e5e4'], ['#2dd4bf', '#115e59', '#facc15'],
       ['#b45309', '#451a03', '#38bdf8'], ['#44403c', '#ea580c', '#fde047'], ['#38bdf8', '#0c4a6e', '#e0f2fe'],
       ['#6366f1', '#1e1b4b', '#67e8f9'], ['#1e293b', '#7e22ce', '#f472b6'], ['#14b8a6', '#0f172a', '#fde047']
-    ], 'stomp'],
+    ], 'waddle'],
 
     ['serpent_eel', 'sr', [
       'Reed Cobra', 'Bamboo Coil', 'Pearl Eel', 'Coral Naga', 'Magma Viper',
@@ -400,7 +400,7 @@
       ['#bae6fd', '#38bdf8', '#ffffff'], ['#67e8f9', '#0284c7', '#e0f2fe'], ['#22d3ee', '#0e7490', '#fda4af'],
       ['#c084fc', '#38bdf8', '#f472b6'], ['#fb923c', '#facc15', '#fff7ed'], ['#a5f3fc', '#0369a1', '#fef9c3'],
       ['#818cf8', '#312e81', '#f472b6'], ['#2dd4bf', '#4c1d95', '#fde68a'], ['#14b8a6', '#f472b6', '#fef08a']
-    ], 'float'],
+    ], 'hop'],
 
     ['griffin_sphinx', 'gs', [
       'Field Griffin', 'Bronze Sphinx', 'Tide Griffin', 'Cedar Guard', 'Pyre Lionbird',
@@ -409,7 +409,7 @@
       ['#fde68a', '#b45309', '#4ade80'], ['#d97706', '#78350f', '#38bdf8'], ['#38bdf8', '#075985', '#fef08a'],
       ['#15803d', '#92400e', '#facc15'], ['#ef4444', '#b45309', '#fef08a'], ['#e0f2fe', '#0284c7', '#7dd3fc'],
       ['#facc15', '#4c1d95', '#fef9c3'], ['#6366f1', '#1e1b4b', '#f472b6'], ['#fef08a', '#0f172a', '#2dd4bf']
-    ], 'glide'],
+    ], 'prowl'],
 
     ['deer_stag', 'ds', [
       'Clover Fawn', 'Bark Buck', 'Coral Stag', 'Grove Elk', 'Ember Hart',
@@ -436,7 +436,7 @@
       ['#fef9c3', '#38bdf8', '#facc15'], ['#67e8f9', '#0e7490', '#f8fafc'], ['#fda4af', '#fef3c7', '#f59e0b'],
       ['#34d399', '#065f46', '#fef08a'], ['#fbbf24', '#b45309', '#fff7ed'], ['#e0f2fe', '#38bdf8', '#6366f1'],
       ['#1e1b4b', '#ec4899', '#38bdf8'], ['#2dd4bf', '#0f172a', '#fde047'], ['#14b8a6', '#f472b6', '#fef08a']
-    ], 'float'],
+    ], 'glide'],
   ];
 
   // Rarity tier progression across the 9 species in each family
@@ -699,7 +699,7 @@
   const WORLD = {
     shape: 'rect',
     radius: 660, // legacy reference; actual bounds below
-    bounds: { minX: -95, maxX: 95, minZ: -8795, maxZ: 370 },
+    bounds: { minX: -140, maxX: 140, minZ: -8795, maxZ: 480 },
     length: 2580,
     width: 190,
     safeLineZ: 205,
@@ -747,8 +747,8 @@
   function getBaseTransform(index) {
     var row = Math.floor(index / 4); // 0 = left row (-X), 1 = right row (+X)
     var col = index % 4;
-    var zSlots = [342, 300, 258, 216];
-    var x = row === 0 ? -62 : 62;
+    var zSlots = [445, 382, 319, 256];
+    var x = row === 0 ? -88 : 88;
     var z = zSlots[col] || 260;
     var rotY = row === 0 ? Math.PI / 2 : -Math.PI / 2; // Face inward toward the central avenue
     return { index: index, x: x, z: z, rotY: rotY, angle: row === 0 ? Math.PI : 0 };
