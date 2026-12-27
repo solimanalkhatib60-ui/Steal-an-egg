@@ -1081,6 +1081,25 @@
       var curMaxSlots = owner.maxSlots || (C.WORLD.baseStartSlots || 8);
       var expScale = 1.25 + Math.max(0, curMaxSlots - 8) * 0.11;
       bs.scale.set(expScale, 1, expScale);
+      // Counter-scale eggs, pets, treadmill & sign so they NEVER stretch wide when the base expands!
+      var _invS = 1 / expScale;
+      if (ud.eggMeshes) {
+        Object.keys(ud.eggMeshes).forEach(function (_eu) {
+          var _em = ud.eggMeshes[_eu];
+          if (_em) _em.scale.set(_invS, 1, _invS);
+        });
+      }
+      if (ud.creatureMeshes) {
+        Object.keys(ud.creatureMeshes).forEach(function (_cu) {
+          var _cm = ud.creatureMeshes[_cu];
+          if (_cm) {
+            var _cs = (_cm.userData && _cm.userData.baseScale) ? _cm.userData.baseScale : 1;
+            _cm.scale.set(_cs * _invS, _cs, _cs * _invS);
+          }
+        });
+      }
+      if (ud.baseTreadmill) ud.baseTreadmill.scale.set(_invS, 1, _invS);
+      if (ud.baseUpgradeSign) ud.baseUpgradeSign.scale.set(_invS, 1, _invS);
 
       // Update compact 3D Base Upgrade Sign in front of base
       if (ud.baseUpgradeSign) {
@@ -2791,7 +2810,9 @@
   }
   function getCurrentLiveSpeed() {
     var base = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber((state.profile && state.profile.speedLevel) || 1, (state.profile && state.profile.speedXp) || 0) : 15;
-    if (!state.liveSpeedValue || state.liveSpeedValue < base) state.liveSpeedValue = base;
+    if (!state.liveSpeedValue || state.liveSpeedValue <= 0) {
+      state.liveSpeedValue = base;
+    }
     return state.liveSpeedValue;
   }
 
