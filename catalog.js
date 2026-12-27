@@ -307,7 +307,7 @@
     void_sanctum    : { zMax: -11495, zMin: -11945 },
     prisma_kingdom  : { zMax: -11945, zMin: -12395 },
     astral_crown    : { zMax: -12395, zMin: -12845 },
-    eternal_apex    : { zMax: -12845, zMin: -13295 },
+    eternal_apex    : { zMax: -12845, zMin: -14520 },
   };
   ZONES.forEach(function (z) {
     var b = BIOME_Z_BANDS[z.id] || { zMax: 205, zMin: -60 };
@@ -502,8 +502,8 @@
   // Rarity tier progression across the 9 species in each family
   const INDEX_RARITIES = ['common', 'common', 'uncommon', 'uncommon', 'rare', 'epic', 'legendary', 'mythical', 'secret'];
   const INDEX_BASE_LEVELS = [1, 6, 15, 24, 38, 54, 70, 86, 100];
-  const INDEX_INCOMES = [15, 120, 1800, 25000, 450000, 12000000, 450000000, 25000000000, 2500000000000];
-  const INDEX_VALUES = [250, 2200, 32000, 450000, 8500000, 240000000, 9500000000, 550000000000, 50000000000000];
+  const INDEX_INCOMES = [15, 120, 1800, 25000, 450000, 15000000, 750000000, 45000000000, 5000000000000];
+  const INDEX_VALUES = [250, 2200, 32000, 450000, 8500000, 300000000, 15000000000, 950000000000, 95000000000000];
   const TEXTURES = ['fur', 'scales', 'feathers', 'crystal', 'stone', 'nebula'];
 
   const CREATURES = [];
@@ -759,7 +759,7 @@
   const WORLD = {
     shape: 'rect',
     radius: 660, // legacy reference; actual bounds below
-    bounds: { minX: -140, maxX: 140, minZ: -13295, maxZ: 480 },
+    bounds: { minX: -140, maxX: 140, minZ: -14520, maxZ: 480 },
     length: 2580,
     width: 190,
     safeLineZ: 205,
@@ -913,11 +913,11 @@
   const MONSTERS = MONSTER_ROSTER.map(function (r, idx) {
     // Smooth high-speed progression across ALL 32 monsters: 71 -> 1.76Qa!
     var frac = MONSTER_ROSTER.length > 1 ? idx / (MONSTER_ROSTER.length - 1) : 1;
-    var targetLv = Math.round(2 + Math.pow(frac, 1.35) * 735);
+    var targetLv = Math.round(2 + Math.pow(frac, 1.35) * 765);
     var balancedSpd = Number(((getSpeedForLevel(targetLv) * (WORLD.carrySpeedMult || 0.82)) / 1.02).toFixed(2));
     return {
       id: r[0], name: r[1], zoneId: r[2], family: r[3], level: r[4],
-      speed: balancedSpd, detectRange: r[6] + 5, knockback: r[7] + 38, launchY: Number((r[8] + 15.5).toFixed(1)),
+      speed: balancedSpd, detectRange: r[6] + 10, knockback: r[7] + 38, launchY: Number((r[8] + 15.5).toFixed(1)),
       intelligence: r[9], primary: r[10], secondary: r[11], accent: r[12], scale: r[13],
     };
   });
@@ -981,6 +981,12 @@
     { id: 'nest_32', zoneId: 'prisma_kingdom',  monsterId: 'm_31', eggId: 'egg_lv_100', x:  38, z: -12170 },
     { id: 'nest_33', zoneId: 'astral_crown',    monsterId: 'm_32', eggId: 'egg_lv_100', x: -38, z: -12620 },
     { id: 'nest_34', zoneId: 'eternal_apex',    monsterId: 'm_32', eggId: 'egg_lv_100', x:  38, z: -13070 },
+    { id: 'nest_35', zoneId: 'eternal_apex',    monsterId: 'm_32', eggId: 'egg_lv_100', x: -42, z: -13320 },
+    { id: 'nest_36', zoneId: 'eternal_apex',    monsterId: 'm_32', eggId: 'egg_lv_100', x:  42, z: -13550 },
+    { id: 'nest_37', zoneId: 'eternal_apex',    monsterId: 'm_32', eggId: 'egg_lv_100', x: -42, z: -13780 },
+    { id: 'nest_38', zoneId: 'eternal_apex',    monsterId: 'm_32', eggId: 'egg_lv_100', x:  42, z: -14010 },
+    { id: 'nest_39', zoneId: 'eternal_apex',    monsterId: 'm_32', eggId: 'egg_lv_100', x: -42, z: -14220 },
+    { id: 'nest_40', zoneId: 'eternal_apex',    monsterId: 'm_32', eggId: 'egg_lv_100', x:  42, z: -14400 },
   ];
 
   // === STEAL AN EGG FEATURES: SIZES, MUTATIONS & 3-PET FUSION ===
