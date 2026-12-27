@@ -1079,7 +1079,7 @@
 
       // Visual base expansion (starts at 8 slots, grows smoothly up to 20 slots)
       var curMaxSlots = owner.maxSlots || (C.WORLD.baseStartSlots || 8);
-      var expScale = 1.20 + Math.max(0, curMaxSlots - 8) * 0.045;
+      var expScale = 1.25 + Math.max(0, curMaxSlots - 8) * 0.11;
       bs.scale.set(expScale, 1, expScale);
 
       // Update compact 3D Base Upgrade Sign in front of base
@@ -1199,7 +1199,7 @@
             if (M.applyCreatureVariant) M.applyCreatureVariant(cm, crObj.sizeId, crObj.mutationId, crObj.fusionTier);
             var co = C.WORLD.creatureOffsets[crObj.slotIndex] || { x: 0, z: 0 };
             var safeZ = Math.max(-5.2, Math.min(6.8, co.z));
-            cm.position.set(co.x, 0.2, safeZ);
+            cm.position.set(co.x, 0.0, safeZ);
             cm.userData.baseX = co.x;
             cm.userData.baseZ = safeZ;
             cm.userData.wx = (Math.random() - 0.5) * 14;
@@ -2556,11 +2556,12 @@
           cm.userData.waitUntil = now + 900 + Math.random() * 2000;
         }
         if (def.anim === 'hop') {
-          cm.position.y = 0.2 + Math.abs(Math.sin(tSec * 3.5 + ph)) * 0.55;
+          cm.position.y = Math.abs(Math.sin(tSec * 3.8 + ph)) * 0.42;
+          cm.rotation.z = 0;
         } else if (def.anim === 'float') {
-          cm.position.y = 0.55 + Math.sin(tSec * 2.4 + ph) * 0.35;
+          cm.position.y = 0.28 + Math.sin(tSec * 2.4 + ph) * 0.18;
         } else if (def.anim === 'flap') {
-          cm.position.y = 0.45 + Math.sin(tSec * 3 + ph) * 0.28;
+          cm.position.y = 0.55 + Math.sin(tSec * 3.1 + ph) * 0.28;
           var wl = body.getObjectByName('wingL');
           var wr = body.getObjectByName('wingR');
           if (wl && wr) {
@@ -2569,19 +2570,25 @@
             wr.rotation.z = -fl;
           }
         } else if (def.anim === 'slither') {
-          cm.position.x = cm.userData.baseX + Math.sin(tSec * 2.2 + ph) * 0.45;
-          cm.rotation.y = Math.cos(tSec * 2.2 + ph) * 0.4;
+          cm.position.y = 0.0;
+          cm.rotation.y += Math.sin(tSec * 3.0 + ph) * 0.04;
+          cm.rotation.z = Math.sin(tSec * 4.5 + ph) * 0.06;
         } else if (def.anim === 'glide') {
-          cm.position.y = 0.55 + Math.sin(tSec * 2.1 + ph) * 0.3;
+          cm.position.y = 0.52 + Math.sin(tSec * 2.1 + ph) * 0.24;
           var gwl = body.getObjectByName('wingL'), gwr = body.getObjectByName('wingR');
           if (gwl && gwr) { var gfl = Math.sin(tSec * 5 + ph) * 0.35; gwl.rotation.z = gfl; gwr.rotation.z = -gfl; }
         } else if (def.anim === 'prowl') {
-          cm.position.y = 0.2 + Math.abs(Math.sin(tSec * 3.0 + ph)) * 0.14;
-          cm.rotation.z = Math.sin(tSec * 3.0 + ph) * 0.05;
+          cm.position.y = Math.abs(Math.sin(tSec * 3.4 + ph)) * 0.08;
+          cm.rotation.z = Math.sin(tSec * 3.4 + ph) * 0.05;
         } else if (def.anim === 'stomp') {
-          cm.position.y = 0.2 + Math.max(0, Math.sin(tSec * 2.0 + ph)) * 0.22;
+          cm.position.y = Math.max(0, Math.sin(tSec * 2.2 + ph)) * 0.12;
+          cm.rotation.z = Math.sin(tSec * 2.2 + ph) * 0.03;
+        } else if (def.anim === 'waddle') {
+          cm.position.y = Math.abs(Math.sin(tSec * 4.4 + ph)) * 0.07;
+          cm.rotation.z = Math.sin(tSec * 4.4 + ph) * 0.14;
         } else {
-          cm.rotation.z = Math.sin(tSec * 4 + ph) * 0.09;
+          cm.position.y = 0.0;
+          cm.rotation.z = Math.sin(tSec * 3.5 + ph) * 0.07;
         }
         var halo = body.getObjectByName('halo');
         if (halo) halo.rotation.z = tSec * 1.8;
