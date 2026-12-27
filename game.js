@@ -1876,7 +1876,7 @@ class GameServer {
       if (now >= room.secretEvent.active.expiresAt) {
         const expiredZone = room.secretEvent.active.zoneName;
         room.secretEvent.active = null;
-        room.secretEvent.nextSpawnAt = now + (Catalog.SECRET_DROP_INTERVAL_MS || 180000);
+        room.secretEvent.nextSpawnAt = now + (Catalog.SECRET_DROP_INTERVAL_MS || 300000);
         room.broadcast({
           type: 'secret_egg_expired',
           zoneName: expiredZone,
@@ -1948,7 +1948,7 @@ class GameServer {
     const remainingEggs = ev.eggsLeft;
     if (remainingEggs <= 0) {
       room.secretEvent.active = null;
-      room.secretEvent.nextSpawnAt = now + (Catalog.SECRET_DROP_INTERVAL_MS || 180000);
+      room.secretEvent.nextSpawnAt = now + (Catalog.SECRET_DROP_INTERVAL_MS || 300000);
     }
     room.broadcast({
       type: 'secret_egg_claimed',
