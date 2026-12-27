@@ -992,6 +992,8 @@
     dangerRing.position.y = 0.08;
     root.add(dangerRing);
     root.add(body);
+    root.frustumCulled = false;
+    body.frustumCulled = false;
     var fam = mDef.family || 'ogre_brute';
 
     // === ICONIC ROBLOX STEAL-AN-EGG GUARDIANS: CHICKEN & T-REX ===
@@ -1026,7 +1028,8 @@
       var cTail = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.85, 0.65), wMat);
       cTail.position.set(0, 2.35, -1.25); cTail.rotation.x = 0.35; body.add(cTail);
       root.userData = { body: body, armL: lWing, armR: rWing, legL: legL, legR: legR, mDef: mDef };
-      return root;
+      root.traverse(function (ch) { ch.frustumCulled = false; });
+    return root;
     }
     if (mDef.name === 'Swan') {
       var swW = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 });
@@ -1442,6 +1445,16 @@
       frost:  { floor: '#e0f2fe', hill: '#bae6fd', pool: '#7dd3fc', poolEm: '#0ea5e9', tree: '#0369a1', cry: '#a5f3fc', bridge: '#cbd5e1' },
       sky:    { floor: '#ede9fe', hill: '#c4b5fd', pool: '#a855f7', poolEm: '#7e22ce', tree: '#6d28d9', cry: '#fde047', bridge: '#e9d5ff' },
       astral: { floor: '#1e1b4b', hill: '#0f172a', pool: '#14b8a6', poolEm: '#0d9488', tree: '#312e81', cry: '#f472b6', bridge: '#334155' },
+      emerald_rift:    { floor: '#065f46', hill: '#064e3b', pool: '#10b981', poolEm: '#059669', tree: '#047857', cry: '#6ee7b7', bridge: '#334155' },
+      crimson_dunes:   { floor: '#991b1b', hill: '#7f1d1d', pool: '#f97316', poolEm: '#ea580c', tree: '#b91c1c', cry: '#fca5a5', bridge: '#451a03' },
+      thunder_citadel: { floor: '#1e3a8a', hill: '#172554', pool: '#38bdf8', poolEm: '#0284c7', tree: '#1d4ed8', cry: '#fde047', bridge: '#334155' },
+      aurora_tundra:   { floor: '#ccfbf1', hill: '#99f6e4', pool: '#2dd4bf', poolEm: '#14b8a6', tree: '#0f766e', cry: '#c084fc', bridge: '#e2e8f0' },
+      obsidian_forge:  { floor: '#18181b', hill: '#09090b', pool: '#ea580c', poolEm: '#f97316', tree: '#27272a', cry: '#fb923c', bridge: '#3f3f46' },
+      starlight_reef:  { floor: '#0c4a6e', hill: '#082f49', pool: '#38bdf8', poolEm: '#0ea5e9', tree: '#0369a1', cry: '#f472b6', bridge: '#1e293b' },
+      void_sanctum:    { floor: '#2e1065', hill: '#1e1b4b', pool: '#8b5cf6', poolEm: '#7c3aed', tree: '#4c1d95', cry: '#f43f5e', bridge: '#312e81' },
+      prisma_kingdom:  { floor: '#fdf2f8', hill: '#fbcfe8', pool: '#ec4899', poolEm: '#db2777', tree: '#db2777', cry: '#22d3ee', bridge: '#f8fafc' },
+      astral_crown:    { floor: '#1e1b4b', hill: '#312e81', pool: '#fbbf24', poolEm: '#f59e0b', tree: '#4338ca', cry: '#fde047', bridge: '#fef08a' },
+      eternal_apex:    { floor: '#09090b', hill: '#18181b', pool: '#f43f5e', poolEm: '#e11d48', tree: '#27272a', cry: '#fef08a', bridge: '#facc15' },
     };
 
     C.ZONES.forEach(function (z) {
@@ -1500,7 +1513,7 @@
     });
 
     // === ONE CONTINUOUS STRAIGHT CENTRAL HIGHWAY (z = +360 -> -8780, zero overlap / zero z-fighting) ===
-    var hwMinZ = -8780;
+    var hwMinZ = -13280;
     var hwMaxZ = 360;
     var hwLen = hwMaxZ - hwMinZ;
     var hwMid = (hwMaxZ + hwMinZ) / 2;
@@ -2075,6 +2088,56 @@
               _addBox(2.4 * sc, 7.8 * sc, 2.4 * sc, '#9a3412', px, 3.9 * sc, pz, 0, '#ea580c');
               _addSph(1.8 * sc, '#fde047', px, 8.8 * sc, pz, true);
             }
+          } else if (id === 'emerald_rift') {
+            if (v === 0) { _addOct(3.4 * sc, '#10b981', px, 4.0 * sc, pz, '#059669'); _addRing(4.0 * sc, 0.25, '#6ee7b7', px, 4.0 * sc, pz); }
+            else if (v === 1) { _addArch(3.4 * sc, 0.65 * sc, '#065f46', px, 3.2 * sc, pz, ry, '#10b981'); }
+            else if (v === 2) { _addCyl(1.4 * sc, 1.8 * sc, 8.6 * sc, 6, '#047857', px, 4.3 * sc, pz, '#059669'); _addSph(1.5 * sc, '#a7f3d0', px, 9.2 * sc, pz, true); }
+            else { _addCone(3.0 * sc, 9.5 * sc, 5, '#064e3b', px, 4.75 * sc, pz); }
+          } else if (id === 'crimson_dunes') {
+            if (v === 0) { _addCone(4.8 * sc, 8.5 * sc, 4, '#991b1b', px, 4.25 * sc, pz, '#dc2626'); }
+            else if (v === 1) { _addArch(3.2 * sc, 0.65 * sc, '#b91c1c', px, 3.0 * sc, pz, ry); }
+            else if (v === 2) { _addBox(2.4 * sc, 7.2 * sc, 2.4 * sc, '#7f1d1d', px, 3.6 * sc, pz); _addOct(1.4 * sc, '#f97316', px, 8.2 * sc, pz, '#ea580c'); }
+            else { _addCyl(3.0 * sc, 3.2 * sc, 0.4, 9, '#f97316', px, 0.22 * sc, pz, '#ea580c'); }
+          } else if (id === 'thunder_citadel') {
+            if (v === 0) { _addBox(2.8 * sc, 11.0 * sc, 2.8 * sc, '#172554', px, 5.5 * sc, pz, 0, '#1d4ed8'); _addSph(1.6 * sc, '#fde047', px, 11.6 * sc, pz, true); }
+            else if (v === 1) { _addRing(3.4 * sc, 0.35, '#38bdf8', px, 6.2 * sc, pz, 0.2); _addOct(1.6 * sc, '#fde047', px, 6.2 * sc, pz, '#facc15'); }
+            else if (v === 2) { _addArch(3.5 * sc, 0.6 * sc, '#3b82f6', px, 3.2 * sc, pz, ry, '#2563eb'); }
+            else { _addCyl(0.8 * sc, 1.4 * sc, 9.6 * sc, 8, '#1e3a8a', px, 4.8 * sc, pz, '#3b82f6'); }
+          } else if (id === 'aurora_tundra') {
+            if (v === 0) { _addArch(4.0 * sc, 0.45 * sc, '#2dd4bf', px, 3.8 * sc, pz, ry, '#14b8a6'); _addArch(2.8 * sc, 0.35 * sc, '#c084fc', px, 3.0 * sc, pz, ry, '#a855f7'); }
+            else if (v === 1) { _addOct(3.2 * sc, '#5eead4', px, 4.0 * sc, pz, '#14b8a6'); }
+            else if (v === 2) { _addCone(2.6 * sc, 9.8 * sc, 6, '#e0f2fe', px, 4.9 * sc, pz, '#2dd4bf'); }
+            else { _addSph(2.0 * sc, '#c084fc', px, 7.2 * sc, pz, true); _addRing(3.2 * sc, 0.22, '#2dd4bf', px, 7.2 * sc, pz); }
+          } else if (id === 'obsidian_forge') {
+            if (v === 0) { _addBox(3.6 * sc, 1.6 * sc, 2.0 * sc, '#18181b', px, 1.2 * sc, pz); _addCyl(2.4 * sc, 2.6 * sc, 0.4, 8, '#f97316', px + 2.8 * sc, 0.25, pz, '#ea580c'); }
+            else if (v === 1) { _addCyl(2.6 * sc, 4.2 * sc, 5.8 * sc, 8, '#09090b', px, 2.9 * sc, pz, '#7c2d12'); _addSph(1.6 * sc, '#fb923c', px, 6.4 * sc, pz, true); }
+            else if (v === 2) { _addArch(3.6 * sc, 0.75 * sc, '#27272a', px, 3.4 * sc, pz, ry, '#ea580c'); }
+            else { _addBox(2.2 * sc, 10.2 * sc, 2.2 * sc, '#18181b', px, 5.1 * sc, pz, 0, '#f97316'); }
+          } else if (id === 'starlight_reef') {
+            if (v === 0) { _addSph(2.6 * sc, '#38bdf8', px, 6.8 * sc, pz, true); _addRing(4.0 * sc, 0.28, '#f472b6', px, 6.8 * sc, pz, 0.8); }
+            else if (v === 1) { _addArch(3.4 * sc, 0.55 * sc, '#0ea5e9', px, 3.2 * sc, pz, ry, '#38bdf8'); _addSph(1.0 * sc, '#f472b6', px, 6.8 * sc, pz, true); }
+            else if (v === 2) { _addCyl(1.1 * sc, 1.8 * sc, 8.8 * sc, 7, '#0369a1', px, 4.4 * sc, pz, '#0284c7'); }
+            else { _addOct(2.4 * sc, '#f472b6', px, 3.8 * sc, pz, '#db2777'); }
+          } else if (id === 'void_sanctum') {
+            if (v === 0) { _addRing(4.2 * sc, 0.45, '#8b5cf6', px, 6.4 * sc, pz, 0.15); _addOct(1.8 * sc, '#f43f5e', px, 6.4 * sc, pz, '#e11d48'); }
+            else if (v === 1) { _addBox(2.6 * sc, 11.4 * sc, 2.6 * sc, '#1e1b4b', px, 5.7 * sc, pz, 0, '#7c3aed'); }
+            else if (v === 2) { _addArch(3.6 * sc, 0.7 * sc, '#4c1d95', px, 3.4 * sc, pz, ry, '#8b5cf6'); }
+            else { _addCone(2.8 * sc, 10.6 * sc, 4, '#2e1065', px, 5.3 * sc, pz, '#c084fc'); }
+          } else if (id === 'prisma_kingdom') {
+            if (v === 0) { _addOct(3.2 * sc, '#ec4899', px, 4.2 * sc, pz, '#db2777'); _addOct(2.2 * sc, '#22d3ee', px + 2.2 * sc, 2.8 * sc, pz, '#06b6d4'); }
+            else if (v === 1) { _addArch(3.6 * sc, 0.6 * sc, '#f472b6', px, 3.4 * sc, pz, ry, '#ec4899'); }
+            else if (v === 2) { _addBox(3.4 * sc, 9.2 * sc, 3.4 * sc, '#f8fafc', px, 4.6 * sc, pz); _addCone(3.0 * sc, 3.4 * sc, 4, '#22d3ee', px, 10.9 * sc, pz, '#06b6d4'); }
+            else { _addRing(3.4 * sc, 0.3, '#facc15', px, 6.8 * sc, pz, 0.6); _addSph(1.6 * sc, '#ec4899', px, 6.8 * sc, pz, true); }
+          } else if (id === 'astral_crown') {
+            if (v === 0) { _addCyl(1.2 * sc, 1.6 * sc, 11.4 * sc, 8, '#fef08a', px, 5.7 * sc, pz, '#f59e0b'); _addRing(3.2 * sc, 0.3, '#818cf8', px, 11.8 * sc, pz); }
+            else if (v === 1) { _addArch(4.0 * sc, 0.65 * sc, '#fbbf24', px, 3.8 * sc, pz, ry, '#f59e0b'); }
+            else if (v === 2) { _addOct(3.0 * sc, '#818cf8', px, 5.0 * sc, pz, '#6366f1'); }
+            else { _addSph(2.4 * sc, '#fde047', px, 9.2 * sc, pz, true); }
+          } else if (id === 'eternal_apex') {
+            if (v === 0) { _addBox(3.0 * sc, 14.5 * sc, 3.0 * sc, '#09090b', px, 7.25 * sc, pz, 0, '#f43f5e'); _addRing(4.2 * sc, 0.35, '#fef08a', px, 15.0 * sc, pz); }
+            else if (v === 1) { _addArch(4.2 * sc, 0.75 * sc, '#fef08a', px, 4.0 * sc, pz, ry, '#facc15'); _addOct(2.0 * sc, '#f43f5e', px, 4.5 * sc, pz, '#e11d48'); }
+            else if (v === 2) { _addRing(4.0 * sc, 0.4, '#2dd4bf', px, 7.8 * sc, pz, 0.25); _addRing(2.8 * sc, 0.3, '#f472b6', px, 7.8 * sc, pz, Math.PI / 2); }
+            else { _addCone(3.4 * sc, 13.0 * sc, 6, '#18181b', px, 6.5 * sc, pz, '#fef08a'); }
           } else {
             // Omega Horizon
             if (v === 0) {
@@ -2097,7 +2160,7 @@
     });
 
     // 2. 64 Roadside glowing lanterns flanking the entire straight highway
-    var lCount = 220;
+    var lCount = 328;
     var lPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.24, 5.4, 6), new THREE.MeshLambertMaterial({ color: '#1e293b' }), lCount);
     var lBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 8, 8), new THREE.MeshBasicMaterial({ color: '#fef08a' }), lCount);
     for (var li = 0; li < lCount; li++) {
