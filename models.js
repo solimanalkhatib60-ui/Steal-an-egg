@@ -975,14 +975,14 @@
     var eyeWMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 
     var body = new THREE.Group();
-    body.scale.set(2.55, 2.55, 2.55);
+    body.scale.set(1.0, 1.0, 1.0);
     var dangerRing = new THREE.Mesh(
-      new THREE.RingGeometry(3.6, 4.7, 28),
+      new THREE.RingGeometry(1.75, 2.3, 28),
       new THREE.MeshBasicMaterial({ color: mDef.accent || '#dc2626', transparent: true, opacity: 0.52, side: THREE.DoubleSide })
     );
     // Subtle inner aura ring for towering Roblox-style boss presence
     var innerRing = new THREE.Mesh(
-      new THREE.RingGeometry(2.0, 2.7, 24),
+      new THREE.RingGeometry(1.0, 1.4, 24),
       new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.34, side: THREE.DoubleSide })
     );
     innerRing.rotation.x = -Math.PI / 2;
@@ -1362,7 +1362,7 @@
     }
 
     var tag = makeNameSprite('⚠ ' + mDef.name + ' (Lv.' + mDef.level + ')', '#fda4af');
-    tag.position.y = 10.6;
+    tag.position.y = 4.8;
     root.add(tag);
 
     // Bigger, more imposing guardian scale across the whole map!
