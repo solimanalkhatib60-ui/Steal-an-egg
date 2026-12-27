@@ -1495,7 +1495,11 @@ class GameServer {
     const rawXp = 10 * totalMult;
     const xp = Number(Math.min(rawXp, maxTickXp).toFixed(1));
     player.anim = player.account.speedLevel >= 20 ? 'sprint' : 'run';
+    const prevLv = player.account.speedLevel || 1;
     this._awardSpeedXp(room, player, xp);
+    if ((player.account.speedLevel || 1) === prevLv) {
+      this._sendPrivateProfile(player);
+    }
   }
 
   _handleFuseCreatures(room, player, msg, now) {
