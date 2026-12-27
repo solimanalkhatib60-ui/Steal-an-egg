@@ -701,7 +701,11 @@
         }
         break;
       case 'secret_egg_claimed':
-        state.secretEvent = { active: null, nextSpawnAt: msg.nextSpawnAt || (Date.now() + 600000) };
+        if (msg.remainingEggs > 0 && msg.activeEvent) {
+          state.secretEvent = { active: msg.activeEvent, nextSpawnAt: msg.activeEvent.expiresAt };
+        } else {
+          state.secretEvent = { active: null, nextSpawnAt: msg.nextSpawnAt || (Date.now() + 180000) };
+        }
         if (msg.playerId === state.playerId) {
           SFX.stealSuccess();
           showAlert('👑 YOU GRABBED THE SECRET EGG! RUN TO SAFE ZONE!', 5500);
@@ -710,8 +714,8 @@
         }
         break;
       case 'secret_egg_expired':
-        state.secretEvent = { active: null, nextSpawnAt: msg.nextSpawnAt || (Date.now() + 600000) };
-        showToast('⌛ The Secret Egg in ' + msg.zoneName + ' vanished! Next drop in 10 min.', 'info');
+        state.secretEvent = { active: null, nextSpawnAt: msg.nextSpawnAt || (Date.now() + 180000) };
+        showToast('⌛ The Secret Egg in ' + msg.zoneName + ' vanished! Next drop in 3 min.', 'info');
         break;
       case 'wild_egg_secured':
         if (msg.playerId === state.playerId) {
@@ -2053,7 +2057,7 @@
 
       var inputLen = Math.hypot(ix, iz);
       var mySpdLv = (state.profile && state.profile.speedLevel) || 1;
-      var maxSpd = getPhysicalSpeedFromLive() * (state.carrying ? C.WORLD.carrySpeedMult : 1.0);
+      var maxSpd = state.slowMode ? 18.0 : (getPhysicalSpeedFromLive() * (state.carrying ? C.WORLD.carrySpeedMult : 1.0));
       var targetVX = 0, targetVZ = 0;
       if (inputLen > 0.08) {
         var mag = Math.min(1, inputLen);
@@ -3752,6 +3756,18 @@
         fn();
       });
     }
+    function toggleSlowMode() {
+      state.slowMode = !state.slowMode;
+      var sb = $('btn-slow-mode');
+      if (sb) {
+        sb.textContent = state.slowMode ? '🚶 Walk' : '⚡ Fast';
+        sb.style.background = state.slowMode ? '#10b981' : '';
+        sb.style.color = state.slowMode ? '#0f172a' : '';
+        sb.style.fontWeight = state.slowMode ? '900' : '';
+      }
+      showToast(state.slowMode ? '🚶 Walk Mode ON (Normal speed — easy treadmill control)' : '⚡ Fast Mode ON (Full speed!)', 'info');
+    }
+    bindFastTap($('btn-slow-mode'), toggleSlowMode);
     bindFastTap($('btn-train'), toggleTraining);
     bindFastTap($('btn-train-big'), toggleTraining);
     function refreshTmUpgradeBtn() {
