@@ -2230,7 +2230,8 @@
           var reqXpNow = C.getSpeedXpForNextLevel ? C.getSpeedXpForNextLevel(sLvNow) : 100;
           var effBaseNow = onEventPad ? baseMultNow : Math.max(baseMultNow, padMult);
           var totMultNow = effBaseNow * trMultNow * (onEventPad ? padMult : 1.0);
-          var tickXpNow = Math.min(2.5 * totMultNow, reqXpNow * 0.05);
+          var _multBoostCap = Math.min(0.45, 0.05 * Math.max(1, trMultNow) * (onEventPad ? Math.min(3, padMult / 5) : 1));
+          var tickXpNow = Math.min(2.5 * totMultNow, reqXpNow * _multBoostCap);
           var xpPerSecNow = tickXpNow / 0.32;
           var curDispNow = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber(sLvNow, 0) : 15;
           var nxtDispNow = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber(sLvNow + 1, 0) : (curDispNow + 55);
@@ -2238,8 +2239,12 @@
           var liveBig = C.formatCompact(Math.floor(getCurrentLiveSpeed()));
           if ($('hud-speed-val')) $('hud-speed-val').textContent = liveBig + ' (' + Math.round(getPhysicalSpeedFromLive()) + ' u/s)';
           if (trainBanner) {
+            var _tagParts = [];
+            if (trMultNow > 1) _tagParts.push('Trail ×' + trMultNow);
+            if (onEventPad && padMult > 1) _tagParts.push('Event ×' + padMult);
+            var _tagStr = _tagParts.length ? (' • ' + _tagParts.join(' • ')) : '';
             trainBanner.style.display = 'block';
-            trainBanner.textContent = '🏃 ⚡ ' + liveBig + ' (+' + C.formatCompact(realGainPerSec) + '/s)';
+            trainBanner.textContent = '🏃 ⚡ ' + liveBig + ' (+' + C.formatCompact(realGainPerSec) + '/s' + _tagStr + ')';
           }
           if (!state._lastTrainTick || nowMs - state._lastTrainTick >= 320) {
             send({ type: 'move', x: state.localPos.x, y: state.localPos.y, z: state.localPos.z, rotY: state.localPos.rotY, anim: 'sprint' });
