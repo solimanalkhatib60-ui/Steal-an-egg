@@ -1477,7 +1477,7 @@ class GameServer {
     const effectiveBase = eventMult > 0 ? baseMult : Math.max(baseMult, padMult);
     const totalMult = effectiveBase * trailMult * (eventMult > 0 ? eventMult : 1.0);
     // Cap per-tick XP gain to prevent runaway multi-level bursts (never jumps straight to 1M!)
-    const maxTickXp = Catalog.getSpeedXpForNextLevel(player.account.speedLevel || 1) * 0.9;
+    const maxTickXp = Catalog.getSpeedXpForNextLevel(player.account.speedLevel || 1) * 0.22;
     const rawXp = 10 * totalMult;
     const xp = Number(Math.min(rawXp, maxTickXp).toFixed(1));
     player.anim = player.account.speedLevel >= 20 ? 'sprint' : 'run';
