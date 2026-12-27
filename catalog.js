@@ -745,7 +745,7 @@
     { id: 'eternal',        label: 'ETERNAL EGG',        badge: '🔥 ETERNAL',  color: '#ef4444', beam: '#fbbf24' },
     { id: 'divine',         label: 'DIVINE EGG',         badge: '👑 DIVINE',   color: '#fde047', beam: '#ffffff' },
   ];
-  const SECRET_DROP_INTERVAL_MS = 10 * 60 * 1000; // Every 10 minutes
+  const SECRET_DROP_INTERVAL_MS = 3 * 60 * 1000; // Every 3 minutes
 
   const BASE_THEMES = {
     emerald:  { id: 'emerald',  name: 'Emerald Meadow',   floor: '#34d399', wall: '#065f46', trim: '#a7f3d0', accent: '#fbbf24' },
@@ -910,11 +910,14 @@
     ['m_32', 'Omega Sovereign',   'astral', 'astral_titan',   100, 36.2, 32, 31, 19.0, 'intercept',  '#134e4a', '#f472b6', '#fef08a', 1.92],
   ];
 
-  const MONSTERS = MONSTER_ROSTER.map(function (r) {
-    var zoneSpdMult = { meadow: 2.35, coral: 2.80, ember: 3.20, frost: 3.60, sky: 4.00, astral: 4.45, abyss: 4.90, nova: 5.40 }[r[2]] || 2.80;
+  const MONSTERS = MONSTER_ROSTER.map(function (r, idx) {
+    // Smooth high-speed progression across ALL 32 monsters: 71 -> 1.76Qa!
+    var frac = MONSTER_ROSTER.length > 1 ? idx / (MONSTER_ROSTER.length - 1) : 1;
+    var targetLv = Math.round(2 + Math.pow(frac, 1.35) * 735);
+    var balancedSpd = Number(((getSpeedForLevel(targetLv) * (WORLD.carrySpeedMult || 0.82)) / 1.02).toFixed(2));
     return {
       id: r[0], name: r[1], zoneId: r[2], family: r[3], level: r[4],
-      speed: Number((r[5] * zoneSpdMult).toFixed(2)), detectRange: r[6] + 5, knockback: r[7] + 38, launchY: Number((r[8] + 15.5).toFixed(1)),
+      speed: balancedSpd, detectRange: r[6] + 5, knockback: r[7] + 38, launchY: Number((r[8] + 15.5).toFixed(1)),
       intelligence: r[9], primary: r[10], secondary: r[11], accent: r[12], scale: r[13],
     };
   });
