@@ -143,6 +143,56 @@
       color: '#facc15', accent: '#f43f5e', bgTint: '#09090b', portalAngle: 0,
       desc: 'The ultimate 20th realm beyond space and time.', incomeMult: 35.0,
     },
+    {
+      id: 'emerald_rift', name: 'Emerald Rift', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#10b981', accent: '#a7f3d0', bgTint: '#022c22', portalAngle: 0,
+      desc: 'Glowing emerald canyons pulsing with ancient magic.', incomeMult: 40.0,
+    },
+    {
+      id: 'crimson_dunes', name: 'Crimson Dunes', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#ef4444', accent: '#fca5a5', bgTint: '#450a0a', portalAngle: 0,
+      desc: 'Red sandstone desert swept by ember winds.', incomeMult: 46.0,
+    },
+    {
+      id: 'thunder_citadel', name: 'Thunder Citadel', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#3b82f6', accent: '#fde047', bgTint: '#172554', portalAngle: 0,
+      desc: 'Storm-crowned fortresses crackling with lightning.', incomeMult: 52.0,
+    },
+    {
+      id: 'aurora_tundra', name: 'Aurora Tundra', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#2dd4bf', accent: '#c084fc', bgTint: '#083344', portalAngle: 0,
+      desc: 'Northern ice plains lit by shimmering aurora skies.', incomeMult: 60.0,
+    },
+    {
+      id: 'obsidian_forge', name: 'Obsidian Forge', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#f97316', accent: '#27272a', bgTint: '#18181b', portalAngle: 0,
+      desc: 'Colossal molten foundry forged in dark glass.', incomeMult: 68.0,
+    },
+    {
+      id: 'starlight_reef', name: 'Starlight Reef', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#38bdf8', accent: '#f472b6', bgTint: '#0c4a6e', portalAngle: 0,
+      desc: 'Floating astral coral gardens glowing beneath the stars.', incomeMult: 78.0,
+    },
+    {
+      id: 'void_sanctum', name: 'Void Sanctum', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#8b5cf6', accent: '#f43f5e', bgTint: '#1e1b4b', portalAngle: 0,
+      desc: 'Shadowy temple halls suspended between dimensions.', incomeMult: 90.0,
+    },
+    {
+      id: 'prisma_kingdom', name: 'Prisma Kingdom', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#ec4899', accent: '#22d3ee', bgTint: '#3b0764', portalAngle: 0,
+      desc: 'Crystalline royal citadel refracting rainbow light.', incomeMult: 105.0,
+    },
+    {
+      id: 'astral_crown', name: 'Astral Crown', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#fbbf24', accent: '#818cf8', bgTint: '#1e1b4b', portalAngle: 0,
+      desc: 'Gilded celestial ridge overlooking the entire cosmos.', incomeMult: 125.0,
+    },
+    {
+      id: 'eternal_apex', name: 'Eternal Apex', unlockLevel: 100, eggLevelMin: 100, eggLevelMax: 100,
+      color: '#fef08a', accent: '#f43f5e', bgTint: '#09090b', portalAngle: 0,
+      desc: 'The legendary 30th realm at the far edge of the world.', incomeMult: 150.0,
+    },
   ];
 
 
@@ -215,7 +265,7 @@
     routes: [
       { id: 'starter',    name: 'Safe Avenue Lane',   zMin: 205,   zMax: 360,   xpMult: 2.2, color: '#475569', minSpeedLevel: 1 },
       { id: 'highway',    name: 'Mid Biome Highway',  zMin: -2500, zMax: 205,   xpMult: 3.5, color: '#475569', minSpeedLevel: 10 },
-      { id: 'expedition', name: 'Deep Apex Runway',   zMin: -8780, zMax: -2500, xpMult: 7.5, color: '#475569', minSpeedLevel: 35 },
+      { id: 'expedition', name: 'Deep Apex Runway',   zMin: -13280, zMax: -2500, xpMult: 7.5, color: '#475569', minSpeedLevel: 35 },
     ],
     treadmillPos: [
       { x: 0, z: 278, mult: 2.5, label: 'EVENT TREADMILL 2.5x', isTimedEvent: true, onMs: 300000, offMs: 900000 },
@@ -248,6 +298,16 @@
     celestial     : { zMax: -7445, zMin: -7895 },
     solar_core    : { zMax: -7895, zMin: -8345 },
     omega_horizon : { zMax: -8345, zMin: -8795 },
+    emerald_rift    : { zMax: -8795,  zMin: -9245  },
+    crimson_dunes   : { zMax: -9245,  zMin: -9695  },
+    thunder_citadel : { zMax: -9695,  zMin: -10145 },
+    aurora_tundra   : { zMax: -10145, zMin: -10595 },
+    obsidian_forge  : { zMax: -10595, zMin: -11045 },
+    starlight_reef  : { zMax: -11045, zMin: -11495 },
+    void_sanctum    : { zMax: -11495, zMin: -11945 },
+    prisma_kingdom  : { zMax: -11945, zMin: -12395 },
+    astral_crown    : { zMax: -12395, zMin: -12845 },
+    eternal_apex    : { zMax: -12845, zMin: -13295 },
   };
   ZONES.forEach(function (z) {
     var b = BIOME_Z_BANDS[z.id] || { zMax: 205, zMin: -60 };
@@ -699,7 +759,7 @@
   const WORLD = {
     shape: 'rect',
     radius: 660, // legacy reference; actual bounds below
-    bounds: { minX: -140, maxX: 140, minZ: -8795, maxZ: 480 },
+    bounds: { minX: -140, maxX: 140, minZ: -13295, maxZ: 480 },
     length: 2580,
     width: 190,
     safeLineZ: 205,
@@ -898,6 +958,16 @@
     { id: 'nest_22', zoneId: 'celestial',     monsterId: 'm_22', eggId: 'egg_lv_99',  x:  36, z: -7670 },
     { id: 'nest_23', zoneId: 'solar_core',    monsterId: 'm_31', eggId: 'egg_lv_100', x: -38, z: -8120 },
     { id: 'nest_24', zoneId: 'omega_horizon', monsterId: 'm_32', eggId: 'egg_lv_100', x:  38, z: -8570 },
+    { id: 'nest_25', zoneId: 'emerald_rift',    monsterId: 'm_24', eggId: 'egg_lv_100', x: -38, z: -9020  },
+    { id: 'nest_26', zoneId: 'crimson_dunes',   monsterId: 'm_25', eggId: 'egg_lv_100', x:  38, z: -9470  },
+    { id: 'nest_27', zoneId: 'thunder_citadel', monsterId: 'm_26', eggId: 'egg_lv_100', x: -38, z: -9920  },
+    { id: 'nest_28', zoneId: 'aurora_tundra',   monsterId: 'm_27', eggId: 'egg_lv_100', x:  38, z: -10370 },
+    { id: 'nest_29', zoneId: 'obsidian_forge',  monsterId: 'm_28', eggId: 'egg_lv_100', x: -38, z: -10820 },
+    { id: 'nest_30', zoneId: 'starlight_reef',  monsterId: 'm_29', eggId: 'egg_lv_100', x:  38, z: -11270 },
+    { id: 'nest_31', zoneId: 'void_sanctum',    monsterId: 'm_30', eggId: 'egg_lv_100', x: -38, z: -11720 },
+    { id: 'nest_32', zoneId: 'prisma_kingdom',  monsterId: 'm_31', eggId: 'egg_lv_100', x:  38, z: -12170 },
+    { id: 'nest_33', zoneId: 'astral_crown',    monsterId: 'm_22', eggId: 'egg_lv_100', x: -38, z: -12620 },
+    { id: 'nest_34', zoneId: 'eternal_apex',    monsterId: 'm_32', eggId: 'egg_lv_100', x:  38, z: -13070 },
   ];
 
   // === STEAL AN EGG FEATURES: SIZES, MUTATIONS & 3-PET FUSION ===
