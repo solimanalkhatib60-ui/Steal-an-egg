@@ -199,7 +199,7 @@
   // === 1000+ SPEED TRAINING & RUNNING PROGRESSION ===
   const SPEED_MAX_LEVEL = 1000;
   const SPEED_BASE = 14.5;
-  const SPEED_CAP = 168.0;
+  const SPEED_CAP = 240.0;
 
   function getSpeedForLevel(lvl) {
     var L = Math.max(1, Math.min(SPEED_MAX_LEVEL, Math.floor(lvl || 1)));
