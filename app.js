@@ -2192,7 +2192,7 @@
           var reqXpNow = C.getSpeedXpForNextLevel ? C.getSpeedXpForNextLevel(sLvNow) : 100;
           var effBaseNow = onEventPad ? baseMultNow : Math.max(baseMultNow, padMult);
           var totMultNow = effBaseNow * trMultNow * (onEventPad ? padMult : 1.0);
-          var tickXpNow = Math.min(10 * totMultNow, reqXpNow * 0.22);
+          var tickXpNow = Math.min(2.5 * totMultNow, reqXpNow * 0.05);
           var xpPerSecNow = tickXpNow / 0.32;
           var curDispNow = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber(sLvNow, 0) : 15;
           var nxtDispNow = C.getDisplaySpeedNumber ? C.getDisplaySpeedNumber(sLvNow + 1, 0) : (curDispNow + 55);
