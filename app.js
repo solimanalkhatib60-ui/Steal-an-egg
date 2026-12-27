@@ -1886,14 +1886,7 @@
         }
       }
 
-      // Sync AI into snapshot.players array smoothly
-      var existing = null;
-      for (var p = 0; p < state.snapshot.players.length; p++) {
-        if (state.snapshot.players[p].id === ai.id) { existing = state.snapshot.players[p]; break; }
-      }
-      if (!existing) {
-        state.snapshot.players.push(ai);
-      }
+      // Keep AI lightweight in state.aiPlayers (do NOT mutate server snapshot.players every frame!)
     }
   }
 
@@ -2678,24 +2671,34 @@
       promptEl.classList.remove('show');
     }
 
-    if (state.soloMode) {
-      if (state.snapshot && (!state.aiPlayers || !state.aiPlayers.length)) {
+    if (state.soloMode && state.snapshot) {
+      if (!state._soloInitDone && state.baseIndex >= 0) {
+        state._soloInitDone = true;
         initSoloAiCompetitors();
       }
-      updateSoloAiCompetitors(dt, Date.now());
-      if (state.snapshot && state.aiPlayers && state.aiPlayers.length) {
-        // Keep AI avatar meshes smoothly interpolated
-        for (var _aiI = 0; _aiI < state.aiPlayers.length; _aiI++) {
-          var _ai = state.aiPlayers[_aiI];
-          var _ae = avatarMeshes[_ai.id];
-          if (!_ae) {
-            var _ag = M.createPlayerAvatar(_ai.name, _ai.avatarColor, false, _ai.gender || 'boy');
-            scene.add(_ag);
-            _ae = { group: _ag, gender: _ai.gender || 'boy', targetX: _ai.x, targetY: 0, targetZ: _ai.z, targetRotY: _ai.rotY, anim: _ai.anim, carryingId: null, stunned: false };
-            avatarMeshes[_ai.id] = _ae;
+      // Throttle AI simulation to ~12 Hz (smoothly interpolated by avatarMeshes every frame!)
+      if (!state._lastAiTickAt || (now - state._lastAiTickAt) >= 85) {
+        var _aiDt = state._lastAiTickAt ? Math.min(0.2, (now - state._lastAiTickAt) * 0.001) : 0.085;
+        state._lastAiTickAt = now;
+        updateSoloAiCompetitors(_aiDt, now);
+        if (state.aiPlayers && state.aiPlayers.length) {
+          var _myZ = state.localPos.z;
+          var _aiVisDist = ((camera && camera.far) || 500) + 120;
+          for (var _aiI = 0; _aiI < state.aiPlayers.length; _aiI++) {
+            var _ai = state.aiPlayers[_aiI];
+            var _ae = avatarMeshes[_ai.id];
+            if (!_ae) {
+              var _ag = M.createPlayerAvatar(_ai.name, _ai.avatarColor, false, _ai.gender || 'boy');
+              scene.add(_ag);
+              _ae = { group: _ag, gender: _ai.gender || 'boy', targetX: _ai.x, targetY: 0, targetZ: _ai.z, targetRotY: _ai.rotY, anim: _ai.anim, carryingId: null, stunned: false };
+              avatarMeshes[_ai.id] = _ae;
+            }
+            _ae.targetX = _ai.x; _ae.targetY = 0; _ae.targetZ = _ai.z; _ae.targetRotY = _ai.rotY; _ae.anim = _ai.anim;
+            _ae.group.visible = Math.abs(_ai.z - _myZ) <= _aiVisDist;
+            if (_ae.group.visible && _ae.carryingId !== (_ai.carrying ? _ai.carrying.eggId : null)) {
+              setAvatarCarriedEgg(_ae, _ai.carrying ? _ai.carrying.eggId : null);
+            }
           }
-          _ae.targetX = _ai.x; _ae.targetY = 0; _ae.targetZ = _ai.z; _ae.targetRotY = _ai.rotY; _ae.anim = _ai.anim;
-          setAvatarCarriedEgg(_ae, _ai.carrying ? _ai.carrying.eggId : null);
         }
       }
     }
@@ -3529,6 +3532,8 @@
       $('btn-play-solo').onclick = function () {
         SFX.unlock();
         state.soloMode = true;
+        state._soloInitDone = false;
+        state._lastAiTickAt = 0;
         state.aiDifficulty = ($('ai-difficulty') && $('ai-difficulty').value) || 'normal';
         connectWebSocket(function () {
           send({ type: 'join_public', token: state.token, displayName: getChosenName(), gender: state.avatarGender, platform: CG.getPlatform(), localBackup: loadProfileLocal() });
@@ -3538,6 +3543,7 @@
     $('btn-play-public').onclick = function () {
       SFX.unlock();
       state.soloMode = false;
+      state._soloInitDone = false;
       state.aiPlayers = [];
       connectWebSocket(function () {
         send({ type: 'join_public', token: state.token, displayName: getChosenName(), gender: state.avatarGender, platform: CG.getPlatform(), localBackup: loadProfileLocal() });
@@ -3546,6 +3552,7 @@
     $('btn-create-room').onclick = function () {
       SFX.unlock();
       state.soloMode = false;
+      state._soloInitDone = false;
       state.aiPlayers = [];
       connectWebSocket(function () {
         send({ type: 'create_room', token: state.token, displayName: getChosenName(), gender: state.avatarGender, platform: CG.getPlatform(), localBackup: loadProfileLocal() });
@@ -3554,6 +3561,7 @@
     $('btn-join-room').onclick = function () {
       SFX.unlock();
       state.soloMode = false;
+      state._soloInitDone = false;
       state.aiPlayers = [];
       var code = ($('join-code-input').value || '').trim().toUpperCase();
       if (code.length !== 6) {
