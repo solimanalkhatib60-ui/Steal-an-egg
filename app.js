@@ -290,7 +290,7 @@
       scene.add(droppedMesh);
 
       var mGroup = M.createMonsterMesh(mDef);
-      mGroup.scale.setScalar(1.25);
+      mGroup.scale.setScalar(2.65);
       mGroup.position.set(nest.x + 2.8, 0, nest.z + 2.6);
 
       var zzzSprite = M.makeEggSprite('💤 Zzz...', 'rgba(15,23,42,0.78)', '#7dd3fc');
