@@ -2830,7 +2830,7 @@
         if (_bg._vis !== _vis) {
           _bg._vis = _vis;
           for (var _mi = 0; _mi < _bg.meshes.length; _mi++) {
-            _bg.meshes[_mi].visible = _vis;
+            var _bm = _bg.meshes[_mi]; if (_bm && !_bm.isLight && !_bm.isCamera) _bm.visible = _vis;
           }
         }
       }
