@@ -2442,6 +2442,7 @@
       return { id: z.id, world: z.world || 1, zMin: z.zMin, zMax: z.zMax, zMid: (z.zMin + z.zMax) / 2, meshes: [] };
     });
     scene.children.forEach(function (ch) {
+      if (ch.isLight || ch.isCamera || ch.isAmbientLight || ch.isDirectionalLight || ch.isHemisphereLight || ch.isPointLight || ch.isSpotLight) return;
       if (ch === w2Gate || ch === fountain || ch === wildHub || ch === upgShop || ch === lb || ch === altar) return;
       var cz = ch.position ? ch.position.z : 0;
       if (cz > 205.5) return; // keep safe zone always visible!
