@@ -1103,6 +1103,27 @@ class GameServer {
 
     const dt = Math.max(0.03, Math.min(0.4, (now - player.lastMoveAt) / 1000));
     player.lastMoveAt = now;
+    if (Math.hypot(tx - player.x, tz - player.z) > 0.25) {
+      player._lastActiveInputAt = now;
+    }
+
+    // World 2 Entry Gate: players need >= 500T displayed speed to cross into Biomes 26-50!
+    const w2Border = Catalog.WORLD2_BORDER_Z || -7158;
+    let effectiveTz = tz;
+    if (effectiveTz < w2Border) {
+      const dispSpd = Catalog.getDisplaySpeedNumber(player.account.speedLevel || 1, player.account.speedXp || 0);
+      if (dispSpd < 5e14) {
+        effectiveTz = w2Border + 2;
+        if (!player._lastW2WarnAt || now - player._lastW2WarnAt > 3500) {
+          player._lastW2WarnAt = now;
+          player.ws.send({
+            type: 'toast',
+            level: 'warn',
+            message: '⚡ تحتاج سرعة 500T على الأقل لدخول العالم الثاني (بيئات 26–50)!',
+          });
+        }
+      }
+    }
 
     // Anti-cheat speed clamping (accounts for carrying slowdown & alarm slow trap)
     let speedMult = player.carrying ? Catalog.WORLD.carrySpeedMult : 1.0;
@@ -1467,6 +1488,28 @@ class GameServer {
   _handleTrainTick(room, player, msg, now) {
     if (player._lastTrainAt && now - player._lastTrainAt < 280) return;
     player._lastTrainAt = now;
+    // Authoritative 6.5-minute (390s) anti-AFK eject on treadmill!
+    const lastActive = player._lastActiveInputAt || player.lastMoveAt || now;
+    if (msg && msg.afk) {
+      player.ws.send({ type: 'treadmill_afk_eject' });
+      return;
+    }
+    if (now - lastActive >= 390000) {
+      player._lastActiveInputAt = now;
+      player.z = Math.min(Catalog.WORLD.bounds.maxZ - 6, player.z + 6.5);
+      player.anim = 'idle';
+      player.ws.send({
+        type: 'treadmill_afk_eject',
+        x: player.x,
+        z: player.z,
+      });
+      player.ws.send({
+        type: 'toast',
+        level: 'warn',
+        message: '⏰ تم إخراجك من السير لأنك لم تتحرك لمدة 6 دقائق ونصف!',
+      });
+      return;
+    }
     const baseMult = Catalog.getBaseTreadmillMult(player.account.upgrades.treadmill || 0);
     const trailMult = Catalog.getTrailMult ? Catalog.getTrailMult(player.account.equippedTrail) : 1.0;
     const evActive = (now % 1200000) < 300000;
@@ -2160,7 +2203,15 @@ class GameServer {
         });
       }
       if (poses.length > 0) {
-        const monsters = room.monsters.map((m) => ({
+        // 8-player weak-device optimization: only broadcast active/chasing monsters or those near any player!
+        const monsters = room.monsters.filter((m) => {
+          if (m.state !== 'sleep' && m.state !== 'idle') return true;
+          if (m.droppedEgg) return true;
+          for (const pl of room.players.values()) {
+            if (Math.abs(pl.z - m.z) < 1050) return true;
+          }
+          return false;
+        }).map((m) => ({
         id: m.nestId,
         mid: m.monsterId,
         x: Number(m.x.toFixed(2)),
