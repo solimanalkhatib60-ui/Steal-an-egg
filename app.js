@@ -872,6 +872,15 @@
       case 'chat':
         showToast(msg.playerName + ': ' + msg.text, 'info');
         break;
+      case 'treadmill_afk_eject': {
+        if (state.localPos) {
+          if (typeof msg.x === 'number') state.localPos.x = msg.x;
+          if (typeof msg.z === 'number') state.localPos.z = msg.z;
+          else state.localPos.z = Math.min((C.WORLD.bounds.maxZ || 475) - 6, state.localPos.z + 6.5);
+        }
+        state._lastInputAt = Date.now();
+        break;
+      }
       case 'toast':
         showToast(msg.message, msg.level || 'info');
         break;
@@ -1024,7 +1033,7 @@
         if (ud.treadmillDeck && ud.treadmillDeck.material) ud.treadmillDeck.material.color.set(tp.deck);
         if (ud.treadmillBelt && ud.treadmillBelt.material) ud.treadmillBelt.material.emissive.set(tp.belt);
         if (ud.treadmillConsole && ud.treadmillConsole.material) { ud.treadmillConsole.material.color.set(tp.con); ud.treadmillConsole.material.emissive.set(tp.belt); }
-        if (ud.treadmillGroup) { ud.treadmillGroup.scale.set(1, 1, 1); }
+        // treadmillGroup counter-scaled every frame below so base expansion never stretches it!
         if (ud.treadmillArch) { ud.treadmillArch.visible = tmLv >= 1; ud.treadmillArch.material.color.set(tp.trim); ud.treadmillArch.material.emissive.set(tp.belt); }
         if (ud.treadmillFinL) { ud.treadmillFinL.visible = tmLv >= 2; ud.treadmillFinL.material.color.set(tp.con); ud.treadmillFinL.material.emissive.set(tp.belt); }
         if (ud.treadmillFinR) { ud.treadmillFinR.visible = tmLv >= 2; ud.treadmillFinR.material.color.set(tp.con); ud.treadmillFinR.material.emissive.set(tp.belt); }
@@ -1119,7 +1128,9 @@
         });
       }
       if (ud.baseTreadmill) ud.baseTreadmill.scale.set(_invS, 1, _invS);
+      if (ud.treadmillGroup) ud.treadmillGroup.scale.set(_invS, 1, _invS);
       if (ud.baseUpgradeSign) ud.baseUpgradeSign.scale.set(_invS, 1, _invS);
+      if (ud.treadmillUpgradeGroup) ud.treadmillUpgradeGroup.scale.set(_invS, 1, _invS);
 
       // Update compact 3D Base Upgrade Sign in front of base
       if (ud.baseUpgradeSign) {
@@ -2809,6 +2820,21 @@
     }
 
     if (!state._lastMmAt || nowMs - state._lastMmAt >= 180) { state._lastMmAt = nowMs; drawMinimap(); }
+    // Weak-device 8-player optimization: hide far-away biomes (renders only ~4-6 closest biomes instead of 50!)
+    if (envRefs && envRefs.biomeGroups && (!state._lastCullAt || nowMs - state._lastCullAt >= 250)) {
+      state._lastCullAt = nowMs;
+      var _pz = (state.localPos && typeof state.localPos.z === 'number') ? state.localPos.z : 300;
+      for (var _bi = 0; _bi < envRefs.biomeGroups.length; _bi++) {
+        var _bg = envRefs.biomeGroups[_bi];
+        var _vis = Math.abs(_pz - _bg.zMid) <= 1350;
+        if (_bg._vis !== _vis) {
+          _bg._vis = _vis;
+          for (var _mi = 0; _mi < _bg.meshes.length; _mi++) {
+            _bg.meshes[_mi].visible = _vis;
+          }
+        }
+      }
+    }
 
     // FPS Limit, Live FPS Counter & Auto-Adjust Quality
     var _gfx = state.gfx || loadGfxSettings();
