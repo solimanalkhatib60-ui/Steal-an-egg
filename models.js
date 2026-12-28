@@ -1210,146 +1210,298 @@
       return root;
     }
 
-    // === FINAL 3 BIOMES: UNIQUE NON-ANIMAL COSMIC / MYTHIC GUARDIANS ===
-    if (zone === 'astral') {
-      // Floating Astral Crystal Core Titan
-      var core = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), aMat);
-      core.position.y = 2.8; core.castShadow = true; body.add(core);
-      var r1 = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.14, 10, 28), pMat);
-      r1.position.y = 2.8; r1.rotation.x = Math.PI / 2.6; body.add(r1);
-      var r2 = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.1, 8, 24), sMat);
-      r2.position.y = 2.8; r2.rotation.y = Math.PI / 3; r2.rotation.x = Math.PI / 5; body.add(r2);
-      [-1.7, 1.7].forEach(function (ox, idx) {
-        var shard = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.4, 5), pMat);
-        shard.position.set(ox, 2.4, 0.2); shard.rotation.z = ox > 0 ? -0.35 : 0.35;
-        shard.name = idx === 0 ? 'mArmL' : 'mArmR'; body.add(shard);
+    // === ICONIC DISTINCT 3D ANIMALS & MYTHIC BEASTS (ZERO FLOATING TRIANGLES!) ===
+    var nm = String(mDef.name || '');
+    var nLow = nm.toLowerCase();
+
+    if (nLow.indexOf('dragon') !== -1) {
+      // Majestic Horned Quadruped Dragon with arched wings, dorsal ridge & sweeping tail!
+      var dBody = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.85, 3.8), pMat);
+      dBody.position.y = 2.05; dBody.castShadow = true; body.add(dBody);
+      var dBelly = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.5, 3.1), aMat);
+      dBelly.position.set(0, 1.32, 0.15); body.add(dBelly);
+      var dNeck = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.9, 1.15), pMat);
+      dNeck.position.set(0, 3.15, 1.85); dNeck.rotation.x = 0.38; body.add(dNeck);
+      var dHead = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.15, 1.9), pMat);
+      dHead.position.set(0, 4.05, 2.55); body.add(dHead);
+      var dSnout = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 1.1), sMat);
+      dSnout.position.set(0, 3.78, 3.6); body.add(dSnout);
+      [-0.52, 0.52].forEach(function (hx) {
+        var h = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.25, 5), aMat);
+        h.position.set(hx, 4.82, 2.15); h.rotation.x = -0.55; h.rotation.z = hx > 0 ? -0.22 : 0.22; body.add(h);
+        var e = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.12), eyeMat);
+        e.position.set(hx * 0.9, 4.22, 3.5); body.add(e);
       });
-      var eyeC = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), eyeMat);
-      eyeC.position.set(0, 2.85, 1.25); body.add(eyeC);
-    } else if (zone === 'abyss') {
-      // Abyssal Void Obelisk with Giant Eye & Dark Pillars
-      var obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.55, 4.4, 6), sMat);
-      obelisk.position.y = 2.4; obelisk.castShadow = true; body.add(obelisk);
-      var eyeRim = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.14, 8, 20), aMat);
-      eyeRim.position.set(0, 3.0, 0.92); body.add(eyeRim);
-      var voidEye = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 12), eyeWMat);
-      voidEye.position.set(0, 3.0, 0.78); body.add(voidEye);
-      var pupil = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), eyeMat);
-      pupil.position.set(0, 3.0, 1.28); body.add(pupil);
-      [-1.95, 1.95].forEach(function (ox, idx) {
-        var tent = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.36, 3.4, 7), pMat);
-        tent.position.set(ox, 1.8, 0.3); tent.rotation.z = ox > 0 ? 0.28 : -0.28;
-        tent.name = idx === 0 ? 'mArmL' : 'mArmR'; body.add(tent);
-      });
-    } else if (zone === 'nova') {
-      // Solar Nova Sovereign (Blazing Sun Sphere + Triple Rings + Crown Spikes)
-      var sun = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55, 1), aMat);
-      sun.position.y = 3.0; sun.castShadow = true; body.add(sun);
-      [0, Math.PI / 3, -Math.PI / 3].forEach(function (rz, i) {
-        var sr = new THREE.Mesh(new THREE.TorusGeometry(2.35 + i * 0.35, 0.12, 8, 30), i % 2 === 0 ? pMat : sMat);
-        sr.position.y = 3.0; sr.rotation.x = Math.PI / 2.2; sr.rotation.z = rz; body.add(sr);
-      });
-      for (var cs = 0; cs < 6; cs++) {
-        var ang = (Math.PI * 2 * cs) / 6;
-        var spk = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.35, 5), pMat);
-        spk.position.set(Math.cos(ang) * 1.9, 4.35, Math.sin(ang) * 1.9);
-        spk.rotation.z = -Math.cos(ang) * 0.45; body.add(spk);
+      for (var sp = 0; sp < 4; sp++) {
+        var spike = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.8, 4), aMat);
+        spike.position.set(0, 3.2, 1.0 - sp * 0.95); body.add(spike);
       }
-      [-0.45, 0.45].forEach(function (ox) {
-        var e = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.1), eyeMat);
-        e.position.set(ox, 3.1, 1.48); body.add(e);
+      [-1, 1].forEach(function (sd) {
+        var w = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 1.9), sMat);
+        w.position.set(sd * 2.45, 3.15, 0.1); w.rotation.z = sd * 0.42; w.name = sd < 0 ? 'mArmL' : 'mArmR'; body.add(w);
+        var wt = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 0.45), aMat);
+        wt.position.set(sd * 2.35, 3.6, 0.9); wt.rotation.z = sd * 0.42; body.add(wt);
       });
-    } else if (fam === 'ogre_brute' || fam === 'yeti_smasher') {
-      // BIG BEAR / LION GUARDIAN
-      var torso = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, 1.15, 10, 14), pMat);
-      torso.position.y = 2.05; torso.castShadow = true; body.add(torso);
-      var mane = new THREE.Mesh(new THREE.DodecahedronGeometry(1.18, 0), sMat);
-      mane.position.set(0, 3.15, 0.35); body.add(mane);
-      var head = new THREE.Mesh(new THREE.SphereGeometry(0.82, 12, 10), pMat);
-      head.position.set(0, 3.2, 0.72); body.add(head);
-      var snout = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.46, 0.65), sMat);
-      snout.position.set(0, 2.98, 1.35); body.add(snout);
-      var nose = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), noseMat);
-      nose.position.set(0, 3.08, 1.68); body.add(nose);
-      [-0.58, 0.58].forEach(function (ox) {
-        var ear = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), pMat);
-        ear.position.set(ox, 3.92, 0.62); body.add(ear);
-        var e = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), eyeMat);
-        e.position.set(ox * 0.55, 3.35, 1.45); body.add(e);
+      var dTail = new THREE.Mesh(new THREE.ConeGeometry(0.68, 3.4, 6), sMat);
+      dTail.rotation.x = -Math.PI / 2.2; dTail.position.set(0, 1.9, -3.2); body.add(dTail);
+      [-0.85, 0.85].forEach(function (lx, i) {
+        var lF = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.35, 0.68), sMat);
+        lF.position.set(lx, 0.68, 1.15); lF.name = i === 0 ? 'mLegL' : 'mLegR'; body.add(lF);
+        var lB = lF.clone(); lB.position.z = -1.2; body.add(lB);
       });
-      var armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 1.15, 8, 10), pMat);
-      armL.position.set(-1.35, 2.0, 0.35); armL.castShadow = true; armL.name = 'mArmL';
-      var armR = armL.clone(); armR.position.x = 1.35; armR.name = 'mArmR';
-      var legL = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.25, 8), sMat);
-      legL.position.set(-0.6, 0.62, 0); legL.castShadow = true; legL.name = 'mLegL';
-      var legR = legL.clone(); legR.position.x = 0.6; legR.name = 'mLegR';
-      body.add(armL, armR, legL, legR);
-    } else if (fam === 'crab_crusher') {
-      // BIG SHARK / CROC GUARDIAN
-      var sBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.88, 2.3, 10, 14), pMat);
-      sBody.rotation.x = Math.PI / 2; sBody.position.y = 1.65; sBody.castShadow = true; body.add(sBody);
-      var dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.45, 4), aMat);
-      dorsal.position.set(0, 2.75, -0.1); dorsal.rotation.x = -0.3; body.add(dorsal);
-      var jaw = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.55, 1.35), sMat);
-      jaw.position.set(0, 1.45, 1.65); body.add(jaw);
-      var sTail = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.8, 6), sMat);
-      sTail.rotation.x = -Math.PI / 2; sTail.position.set(0, 1.65, -2.15); body.add(sTail);
-      [-1.15, 1.15].forEach(function (ox, idx) {
-        var fin = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 0.72), aMat);
-        fin.position.set(ox, 1.4, 0.45); fin.rotation.z = ox > 0 ? -0.35 : 0.35;
+    } else if (nLow.indexOf('phoenix') !== -1) {
+      // Regal Fiery Phoenix with wide feathered wings, head crest & twin tail plumes!
+      var phB = new THREE.Mesh(new THREE.CapsuleGeometry(0.85, 1.3, 8, 12), pMat);
+      phB.position.y = 2.4; phB.rotation.x = 0.22; phB.castShadow = true; body.add(phB);
+      var phChest = new THREE.Mesh(new THREE.SphereGeometry(0.82, 10, 8), aMat);
+      phChest.position.set(0, 2.75, 0.65); body.add(phChest);
+      var phNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.5, 1.1, 8), pMat);
+      phNeck.position.set(0, 3.45, 0.72); body.add(phNeck);
+      var phHead = new THREE.Mesh(new THREE.SphereGeometry(0.58, 10, 8), pMat);
+      phHead.position.set(0, 4.15, 0.95); body.add(phHead);
+      var phBeak = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.78, 5), aMat);
+      phBeak.rotation.x = Math.PI / 2; phBeak.position.set(0, 4.05, 1.62); body.add(phBeak);
+      [-0.2, 0, 0.2].forEach(function (cx, idx) {
+        var cr = new THREE.Mesh(new THREE.ConeGeometry(0.14, idx === 1 ? 0.95 : 0.7, 4), aMat);
+        cr.position.set(cx, 4.82, 0.72); cr.rotation.x = -0.35; body.add(cr);
+      });
+      [-1, 1].forEach(function (sd) {
+        var pw = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.22, 1.65), pMat);
+        pw.position.set(sd * 2.15, 2.85, 0); pw.rotation.z = sd * 0.36; pw.name = sd < 0 ? 'mArmL' : 'mArmR'; body.add(pw);
+        var pt = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 1.15), aMat);
+        pt.position.set(sd * 3.55, 3.35, -0.15); pt.rotation.z = sd * 0.48; body.add(pt);
+        var pl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.4, 6), aMat);
+        pl.position.set(sd * 0.45, 0.75, 0.1); pl.name = sd < 0 ? 'mLegL' : 'mLegR'; body.add(pl);
+        var e = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), eyeMat);
+        e.position.set(sd * 0.26, 4.25, 1.44); body.add(e);
+      });
+      [-0.45, 0.45].forEach(function (tx) {
+        var tpl = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, 2.8), aMat);
+        tpl.position.set(tx, 1.75, -1.85); tpl.rotation.x = -0.25; tpl.rotation.y = tx * 0.4; body.add(tpl);
+      });
+    } else if (nLow.indexOf('hydra') !== -1) {
+      // Iconic 3-Headed Mythic Hydra!
+      var hyB = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.8, 3.2), pMat);
+      hyB.position.y = 1.65; hyB.castShadow = true; body.add(hyB);
+      var hyTail = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.9, 6), sMat);
+      hyTail.rotation.x = -Math.PI / 2; hyTail.position.set(0, 1.35, -2.6); body.add(hyTail);
+      [-1.05, 0, 1.05].forEach(function (hx, idx) {
+        var neckH = idx === 1 ? 2.5 : 2.1;
+        var n = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.46, neckH, 8), pMat);
+        n.position.set(hx, 2.5 + neckH * 0.35, 1.15); n.rotation.x = 0.32; n.rotation.z = -hx * 0.22; body.add(n);
+        var h = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.78, 1.25), sMat);
+        h.position.set(hx * 1.18, 2.7 + neckH * 0.72, 1.78); body.add(h);
+        var fr = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.55, 0.2), aMat);
+        fr.position.set(hx * 1.18, 2.8 + neckH * 0.72, 1.2); body.add(fr);
+        var eL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.1), eyeMat);
+        eL.position.set(hx * 1.18 - 0.24, 2.82 + neckH * 0.72, 2.42); body.add(eL);
+        var eR = eL.clone(); eR.position.x = hx * 1.18 + 0.24; body.add(eR);
+      });
+      [-0.85, 0.85].forEach(function (lx, i) {
+        var lf = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.1, 0.65), sMat);
+        lf.position.set(lx, 0.55, 0.85); lf.name = i === 0 ? 'mLegL' : 'mLegR'; body.add(lf);
+        var lb = lf.clone(); lb.position.z = -0.95; body.add(lb);
+      });
+    } else if (nLow.indexOf('lion') !== -1) {
+      // Regal Celestial Lion with full golden mane, armored shoulders & crown!
+      var lnB = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.75, 3.6), pMat);
+      lnB.position.y = 1.95; lnB.castShadow = true; body.add(lnB);
+      var lnChest = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.95, 1.45), aMat);
+      lnChest.position.set(0, 2.15, 1.15); body.add(lnChest);
+      var lnMane = new THREE.Mesh(new THREE.DodecahedronGeometry(1.42, 0), aMat);
+      lnMane.position.set(0, 2.9, 1.95); body.add(lnMane);
+      var lnHead = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.35, 1.45), pMat);
+      lnHead.position.set(0, 2.85, 2.45); body.add(lnHead);
+      var lnMuz = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.58, 0.55), sMat);
+      lnMuz.position.set(0, 2.52, 3.22); body.add(lnMuz);
+      var lnCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.5, 6), new THREE.MeshLambertMaterial({ color: '#fde047' }));
+      lnCrown.position.set(0, 3.78, 2.38); body.add(lnCrown);
+      [-0.42, 0.42].forEach(function (ex) {
+        var e = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.12), eyeMat);
+        e.position.set(ex, 3.02, 3.18); body.add(e);
+      });
+      var lnTail = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 2.2, 6), pMat);
+      lnTail.position.set(0, 2.25, -2.5); lnTail.rotation.x = 1.05; body.add(lnTail);
+      var lnTuft = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), aMat);
+      lnTuft.position.set(0, 2.75, -3.45); body.add(lnTuft);
+      [-0.78, 0.78].forEach(function (lx, i) {
+        var lf = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.35, 0.66), pMat);
+        lf.position.set(lx, 0.68, 1.1); lf.name = i === 0 ? 'mLegL' : 'mLegR'; body.add(lf);
+        var lb = lf.clone(); lb.position.z = -1.15; body.add(lb);
+      });
+    } else if (nLow.indexOf('bull') !== -1) {
+      // Massive Armored Bull with broad shoulders & curved horns!
+      var blB = new THREE.Mesh(new THREE.BoxGeometry(2.65, 2.0, 3.7), pMat);
+      blB.position.y = 1.95; blB.castShadow = true; body.add(blB);
+      var blHump = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.85, 1.55), sMat);
+      blHump.position.set(0, 3.05, 0.85); body.add(blHump);
+      var blH = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.45, 1.75), pMat);
+      blH.position.set(0, 2.55, 2.35); body.add(blH);
+      var blNose = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 0.5), sMat);
+      blNose.position.set(0, 2.2, 3.28); body.add(blNose);
+      var blRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 6, 12), aMat);
+      blRing.position.set(0, 1.92, 3.52); body.add(blRing);
+      [-1, 1].forEach(function (sd) {
+        var horn = new THREE.Mesh(new THREE.ConeGeometry(0.26, 1.45, 6), new THREE.MeshLambertMaterial({ color: '#fef3c7' }));
+        horn.position.set(sd * 1.15, 3.25, 2.2); horn.rotation.z = sd * -1.05; horn.rotation.x = 0.28; body.add(horn);
+        var e = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.14), eyeMat);
+        e.position.set(sd * 0.58, 2.75, 3.24); body.add(e);
+        var lf = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.35, 0.68), sMat);
+        lf.position.set(sd * 0.9, 0.68, 1.15); lf.name = sd < 0 ? 'mLegL' : 'mLegR'; body.add(lf);
+        var lb = lf.clone(); lb.position.z = -1.2; body.add(lb);
+      });
+    } else if (nLow.indexOf('whale') !== -1 || nLow.indexOf('megalodon') !== -1) {
+      // Sleek Beluga Whale OR Giant Megalodon Shark!
+      var isBeluga = nLow.indexOf('whale') !== -1;
+      var wbMat = isBeluga ? new THREE.MeshLambertMaterial({ color: '#e0f2fe' }) : pMat;
+      var wBody = new THREE.Mesh(new THREE.CapsuleGeometry(1.15, 2.9, 10, 14), wbMat);
+      wBody.rotation.x = Math.PI / 2; wBody.position.y = 1.95; wBody.castShadow = true; body.add(wBody);
+      if (isBeluga) {
+        var melon = new THREE.Mesh(new THREE.SphereGeometry(1.02, 10, 8), wbMat);
+        melon.position.set(0, 2.25, 2.05); body.add(melon);
+      } else {
+        var dFin = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.85, 4), sMat);
+        dFin.position.set(0, 3.45, -0.15); dFin.rotation.x = -0.32; body.add(dFin);
+      }
+      var flk = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.24, 1.1), sMat);
+      flk.position.set(0, 1.95, -2.65); body.add(flk);
+      [-1.35, 1.35].forEach(function (ox, idx) {
+        var fin = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.22, 0.85), sMat);
+        fin.position.set(ox, 1.55, 0.55); fin.rotation.z = ox > 0 ? -0.32 : 0.32;
         fin.name = idx === 0 ? 'mArmL' : 'mArmR'; body.add(fin);
-        var lg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 0.48), sMat);
-        lg.position.set(ox * 0.55, 0.52, -0.15); lg.name = idx === 0 ? 'mLegL' : 'mLegR'; body.add(lg);
+        var e = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), isBeluga ? noseMat : eyeMat);
+        e.position.set(ox * 0.55, 2.18, 2.18); body.add(e);
       });
+    } else if (nLow.indexOf('turtle') !== -1 || nLow.indexOf('crab') !== -1) {
+      // Domed Snapping Turtle OR Giant Armored Crab with twin pincers!
+      var isCrab = nLow.indexOf('crab') !== -1;
+      var shl = new THREE.Mesh(new THREE.SphereGeometry(isCrab ? 1.55 : 1.75, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.56), sMat);
+      shl.position.y = 0.95; shl.scale.set(1.15, 0.82, 1.25); shl.castShadow = true; body.add(shl);
+      var und = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.55, 0.5, 10), pMat);
+      und.position.y = 0.82; body.add(und);
+      if (isCrab) {
+        [-1.85, 1.85].forEach(function (cx, idx) {
+          var cl = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.8, 1.65), aMat);
+          cl.position.set(cx, 1.25, 1.55); cl.rotation.y = cx > 0 ? -0.3 : 0.3;
+          cl.name = idx === 0 ? 'mArmL' : 'mArmR'; body.add(cl);
+          var e = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), eyeMat);
+          e.position.set(cx * 0.35, 1.9, 1.35); body.add(e);
+        });
+      } else {
+        var tHd = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 1.35), pMat);
+        tHd.position.set(0, 1.15, 2.25); body.add(tHd);
+        [-0.36, 0.36].forEach(function (ex) {
+          var e = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.12), eyeMat);
+          e.position.set(ex, 1.3, 2.94); body.add(e);
+        });
+      }
+      [-1.35, 1.35].forEach(function (lx, i) {
+        var lf = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.78, 0.65), pMat);
+        lf.position.set(lx, 0.4, 0.9); lf.name = i === 0 ? 'mLegL' : 'mLegR'; body.add(lf);
+        var lb = lf.clone(); lb.position.z = -0.9; body.add(lb);
+      });
+    } else if (nLow.indexOf('croc') !== -1 || nLow.indexOf('spino') !== -1) {
+      // Crocodile OR towering Spinosaurus with huge sail fin!
+      var isSpino = nLow.indexOf('spino') !== -1;
+      var cBody = new THREE.Mesh(new THREE.BoxGeometry(isSpino ? 2.1 : 1.9, isSpino ? 1.85 : 1.15, 4.1), pMat);
+      cBody.position.y = isSpino ? 2.1 : 1.05; cBody.castShadow = true; body.add(cBody);
+      var cSnout = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.78, 2.35), sMat);
+      cSnout.position.set(0, isSpino ? 3.25 : 1.12, 2.75); body.add(cSnout);
+      if (isSpino) {
+        var sail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.1, 3.1), aMat);
+        sail.position.set(0, 3.65, -0.15); body.add(sail);
+      } else {
+        for (var rg = 0; rg < 5; rg++) {
+          var rd = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.32, 0.45), sMat);
+          rd.position.set(0, 1.72, 1.2 - rg * 0.8); body.add(rd);
+        }
+      }
+      var cTail = new THREE.Mesh(new THREE.ConeGeometry(0.65, 3.2, 5), pMat);
+      cTail.rotation.x = -Math.PI / 2; cTail.position.set(0, isSpino ? 2.0 : 0.95, -3.5); body.add(cTail);
+      [-0.45, 0.45].forEach(function (ex) {
+        var e = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.14), eyeMat);
+        e.position.set(ex, isSpino ? 3.55 : 1.52, 2.35); body.add(e);
+      });
+      [-0.95, 0.95].forEach(function (lx, i) {
+        var lf = new THREE.Mesh(new THREE.BoxGeometry(0.55, isSpino ? 1.55 : 0.8, 0.65), sMat);
+        lf.position.set(lx, isSpino ? 0.78 : 0.4, 1.05); lf.name = i === 0 ? 'mLegL' : 'mLegR'; body.add(lf);
+        var lb = lf.clone(); lb.position.z = -1.15; body.add(lb);
+      });
+    } else if (nLow.indexOf('raptor') !== -1) {
+      // Sleek Upright Velociraptor / Raptor Alpha!
+      var rpB = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.35, 2.65), pMat);
+      rpB.position.set(0, 1.95, -0.1); rpB.castShadow = true; body.add(rpB);
+      var rpH = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.95, 1.65), pMat);
+      rpH.position.set(0, 2.95, 1.45); body.add(rpH);
+      var rpCr = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.45, 1.15), aMat);
+      rpCr.position.set(0, 3.55, 1.35); body.add(rpCr);
+      var rpTail = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 2.9), sMat);
+      rpTail.position.set(0, 2.05, -2.55); body.add(rpTail);
+      [-0.38, 0.38].forEach(function (ex) {
+        var e = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.14), eyeMat);
+        e.position.set(ex, 3.12, 2.28); body.add(e);
+      });
+      [-0.65, 0.65].forEach(function (lx, i) {
+        var lg = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.45, 0.62), sMat);
+        lg.position.set(lx, 0.72, -0.25); lg.name = i === 0 ? 'mLegL' : 'mLegR'; body.add(lg);
+      });
+    } else if (nLow.indexOf('wolf') !== -1 || nLow.indexOf('jackal') !== -1 || nLow.indexOf('tiger') !== -1 || nLow.indexOf('sabertooth') !== -1) {
+      // Distinct Wolves / Anubis Jackal / Tiger / Sabertooth!
+      var isAnubis = nLow.indexOf('jackal') !== -1;
+      var wt = new THREE.Mesh(new THREE.CapsuleGeometry(0.82, 2.05, 10, 12), pMat);
+      wt.rotation.x = Math.PI / 2; wt.position.set(0, 1.7, 0); wt.castShadow = true; body.add(wt);
+      var wh = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.05, 1.25), pMat);
+      wh.position.set(0, 2.38, 1.35); body.add(wh);
+      var wSnout = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.5, 0.95), sMat);
+      wSnout.position.set(0, 2.15, 2.15); body.add(wSnout);
+      if (isAnubis) {
+        var colG = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.35, 8), new THREE.MeshLambertMaterial({ color: '#facc15' }));
+        colG.position.set(0, 2.1, 1.05); colG.rotation.x = Math.PI / 2.4; body.add(colG);
+      }
+      if (nLow.indexOf('sabertooth') !== -1) {
+        [-0.22, 0.22].forEach(function (fx) {
+          var fang = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.58, 4), eyeWMat);
+          fang.rotation.x = Math.PI; fang.position.set(fx, 1.78, 2.48); body.add(fang);
+        });
+      }
+      var wTail = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.45, 6, 8), sMat);
+      wTail.rotation.x = -Math.PI / 2.6; wTail.position.set(0, 1.9, -1.85); body.add(wTail);
       [-0.42, 0.42].forEach(function (ox) {
+        var ear = new THREE.Mesh(new THREE.ConeGeometry(0.22, isAnubis ? 1.15 : 0.65, 5), aMat);
+        ear.position.set(ox, isAnubis ? 3.35 : 3.05, 1.28); body.add(ear);
+        var e = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), eyeMat);
+        e.position.set(ox * 0.78, 2.52, 1.98); body.add(e);
+      });
+      [-0.62, 0.62].forEach(function (ox, idx) {
+        var lgF = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.35, 0.48), sMat);
+        lgF.position.set(ox, 0.68, 0.85); lgF.name = idx === 0 ? 'mLegL' : 'mLegR'; body.add(lgF);
+        var lgB = lgF.clone(); lgB.position.z = -0.85; body.add(lgB);
+      });
+    } else if (fam === 'ogre_brute' || fam === 'yeti_smasher' || nLow.indexOf('bear') !== -1 || nLow.indexOf('yeti') !== -1) {
+      // Heavy Polar Bear / Silverback Yeti guardian
+      var torso = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.35, 2.15), pMat);
+      torso.position.y = 2.25; torso.castShadow = true; body.add(torso);
+      var head = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.45, 1.55), pMat);
+      head.position.set(0, 3.85, 0.52); body.add(head);
+      var snout = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 0.72), sMat);
+      snout.position.set(0, 3.55, 1.45); body.add(snout);
+      [-0.62, 0.62].forEach(function (ox) {
+        var ear = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), pMat);
+        ear.position.set(ox, 4.65, 0.45); body.add(ear);
         var e = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), eyeMat);
-        e.position.set(ox, 1.98, 1.85); body.add(e);
+        e.position.set(ox * 0.6, 3.98, 1.32); body.add(e);
       });
-    } else if (fam === 'raptor_stalker' || fam === 'drake_hound') {
-      // BIG WOLF / TIGER BEAST
-      var wt = new THREE.Mesh(new THREE.CapsuleGeometry(0.76, 1.9, 10, 12), pMat);
-      wt.rotation.x = Math.PI / 2; wt.position.set(0, 1.65, 0); wt.castShadow = true; body.add(wt);
-      var wh = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.85, 1.0), pMat);
-      wh.position.set(0, 2.25, 1.25); body.add(wh);
-      var wSnout = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.42, 0.85), sMat);
-      wSnout.position.set(0, 2.05, 1.92); body.add(wSnout);
-      var wTail = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.35, 6, 8), sMat);
-      wTail.rotation.x = -Math.PI / 2.6; wTail.position.set(0, 1.85, -1.75); body.add(wTail);
-      [-0.38, 0.38].forEach(function (ox) {
-        var ear = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.65, 5), aMat);
-        ear.position.set(ox, 2.85, 1.18); body.add(ear);
-        var e = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), eyeMat);
-        e.position.set(ox * 0.72, 2.38, 1.76); body.add(e);
-      });
-      [-0.58, 0.58].forEach(function (ox, idx) {
-        var lgF = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.35, 0.46), sMat);
-        lgF.position.set(ox, 0.68, 0.75); lgF.name = idx === 0 ? 'mLegL' : 'mLegR'; body.add(lgF);
-        var lgB = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.35, 0.46), sMat);
-        lgB.position.set(ox, 0.68, -0.75); body.add(lgB);
-      });
-    } else if (fam === 'gargoyle_hunter') {
-      // BIG GIANT EAGLE / GRIFFIN
-      var eb = new THREE.Mesh(new THREE.CapsuleGeometry(0.88, 1.1, 10, 12), pMat);
-      eb.position.y = 2.1; eb.castShadow = true; body.add(eb);
-      var eh = new THREE.Mesh(new THREE.SphereGeometry(0.72, 10, 10), sMat);
-      eh.position.set(0, 3.25, 0.42); body.add(eh);
-      var beak = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.82, 5), aMat);
-      beak.rotation.x = Math.PI / 2; beak.position.set(0, 3.15, 1.2); body.add(beak);
-      var wL = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.2, 1.35), sMat);
-      wL.position.set(-1.95, 2.6, -0.2); wL.rotation.z = 0.24; wL.name = 'mArmL';
-      var wR = wL.clone(); wR.position.x = 1.95; wR.rotation.z = -0.24; wR.name = 'mArmR';
-      var tl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.25, 0.5), aMat);
-      tl.position.set(-0.48, 0.65, 0); tl.name = 'mLegL';
-      var tr = tl.clone(); tr.position.x = 0.48; tr.name = 'mLegR';
-      [-0.28, 0.28].forEach(function (ox) {
-        var e = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), eyeMat);
-        e.position.set(ox, 3.35, 1.04); body.add(e);
-      });
-      body.add(wL, wR, tl, tr);
+      var armL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.15, 0.95), pMat);
+      armL.position.set(-1.82, 2.15, 0.28); armL.castShadow = true; armL.name = 'mArmL';
+      var armR = armL.clone(); armR.position.x = 1.82; armR.name = 'mArmR';
+      var legL = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.25, 0.95), sMat);
+      legL.position.set(-0.78, 0.62, 0); legL.castShadow = true; legL.name = 'mLegL';
+      var legR = legL.clone(); legR.position.x = 0.78; legR.name = 'mLegR';
+      body.add(armL, armR, legL, legR);
     } else {
-      // BIG KING COBRA / SERPENT
+      // Sculpted King Cobra / Sea Serpent with flared hood & coiled body
       for (var i = 0; i < 7; i++) {
-        var seg = new THREE.Mesh(new THREE.SphereGeometry(0.82 - i * 0.06, 10, 8), i % 2 === 0 ? pMat : sMat);
+        var seg = new THREE.Mesh(new THREE.SphereGeometry(0.84 - i * 0.06, 10, 8), i % 2 === 0 ? pMat : sMat);
         seg.position.set(Math.sin(i * 0.85) * 0.55, 0.95 + Math.max(0, 3.5 - i) * 0.48, 1.05 - i * 0.68);
         seg.castShadow = true; body.add(seg);
       }
@@ -1468,16 +1620,136 @@
       var zLen = Math.abs(z.zMax - z.zMin);
       var zMid = (z.zMax + z.zMin) / 2;
 
-      // Crisp flat biome pad (MeshLambertMaterial = vibrant + super fast on mobile/tablet!)
+      // Rich procedural repeating floor texture (fast 1-draw-call CanvasTexture per biome!)
+      var _fStyle = (function (bid) {
+        if (/forest|jungle|prehistoric|dino|bamboo|emerald/.test(bid)) return 'grass';
+        if (/desert|amber|golden|sunfire|crimson/.test(bid)) return 'sand';
+        if (/snow|frost|aurora|glacial|lunar/.test(bid)) return 'snow';
+        if (/volcano|magma|inferno|solar|obsidian/.test(bid)) return 'lava';
+        if (/lake|abyss|coral|sunken|starlight/.test(bid)) return 'water';
+        if (/cherry|sakura|prism/.test(bid)) return 'sakura';
+        if (/cosmic|alien|nebula|plasma|void|shadow|astral|galaxy|omega|eternal/.test(bid)) return 'cosmic';
+        return 'stone';
+      })(z.id);
+      var _fc = document.createElement('canvas');
+      _fc.width = 128; _fc.height = 128;
+      var _fctx = _fc.getContext('2d');
+      _fctx.fillStyle = floorCol;
+      _fctx.fillRect(0, 0, 128, 128);
+      var _ac = z.accent || floorCol;
+      if (_fStyle === 'grass' || _fStyle === 'sakura') {
+        _fctx.fillStyle = shadeHex(floorCol, -12);
+        for (var gi = 0; gi < 38; gi++) {
+          var gx = ((gi * 37 + zIdx * 11) % 128), gy = ((gi * 53 + zIdx * 7) % 128);
+          _fctx.fillRect(gx, gy, 3, 7);
+        }
+        _fctx.fillStyle = _fStyle === 'sakura' ? '#fbcfe8' : shadeHex(floorCol, 18);
+        for (var gj = 0; gj < 26; gj++) {
+          _fctx.beginPath();
+          _fctx.arc(((gj * 43 + zIdx * 13) % 128), ((gj * 29 + zIdx * 17) % 128), _fStyle === 'sakura' ? 2.4 : 1.7, 0, Math.PI * 2);
+          _fctx.fill();
+        }
+      } else if (_fStyle === 'sand') {
+        _fctx.strokeStyle = shadeHex(floorCol, -14);
+        _fctx.lineWidth = 3;
+        for (var si = 0; si < 7; si++) {
+          _fctx.beginPath();
+          var sy = si * 19 + 6;
+          _fctx.moveTo(0, sy);
+          _fctx.bezierCurveTo(32, sy - 6, 96, sy + 6, 128, sy);
+          _fctx.stroke();
+        }
+      } else if (_fStyle === 'snow') {
+        _fctx.fillStyle = 'rgba(255,255,255,0.42)';
+        for (var sni = 0; sni < 14; sni++) {
+          _fctx.beginPath();
+          _fctx.ellipse(((sni * 41) % 128), ((sni * 27) % 128), 16, 7, 0.2, 0, Math.PI * 2);
+          _fctx.fill();
+        }
+        _fctx.fillStyle = '#e0f2fe';
+        for (var snj = 0; snj < 18; snj++) {
+          _fctx.fillRect(((snj * 31) % 128), ((snj * 59) % 128), 3, 3);
+        }
+      } else if (_fStyle === 'lava') {
+        _fctx.strokeStyle = shadeHex(floorCol, -28);
+        _fctx.lineWidth = 4;
+        for (var li = 0; li < 6; li++) {
+          _fctx.beginPath();
+          _fctx.moveTo((li * 25) % 128, 0);
+          _fctx.lineTo(((li * 25 + 22) % 128), 64);
+          _fctx.lineTo(((li * 25 - 10 + 128) % 128), 128);
+          _fctx.stroke();
+        }
+        _fctx.strokeStyle = _ac;
+        _fctx.lineWidth = 1.6;
+        for (var lj = 0; lj < 4; lj++) {
+          _fctx.beginPath();
+          _fctx.moveTo((lj * 37) % 128, 0);
+          _fctx.lineTo(((lj * 37 + 16) % 128), 60);
+          _fctx.lineTo(((lj * 37 + 6) % 128), 128);
+          _fctx.stroke();
+        }
+      } else if (_fStyle === 'water') {
+        _fctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        _fctx.lineWidth = 2;
+        for (var wi = 0; wi < 8; wi++) {
+          var wy = wi * 16 + 8;
+          _fctx.beginPath();
+          _fctx.moveTo(0, wy);
+          _fctx.quadraticCurveTo(32, wy - 5, 64, wy);
+          _fctx.quadraticCurveTo(96, wy + 5, 128, wy);
+          _fctx.stroke();
+        }
+      } else if (_fStyle === 'cosmic') {
+        _fctx.fillStyle = shadeHex(floorCol, 16);
+        for (var ci = 0; ci < 8; ci++) {
+          _fctx.beginPath();
+          _fctx.arc(((ci * 47) % 128), ((ci * 33) % 128), 18, 0, Math.PI * 2);
+          _fctx.fill();
+        }
+        _fctx.fillStyle = '#ffffff';
+        for (var cj = 0; cj < 22; cj++) {
+          var cr = (cj % 4 === 0) ? 2.1 : 1.1;
+          _fctx.beginPath();
+          _fctx.arc(((cj * 53 + zIdx * 19) % 128), ((cj * 37 + zIdx * 23) % 128), cr, 0, Math.PI * 2);
+          _fctx.fill();
+        }
+      } else {
+        // Carved temple / crystal flagstones
+        _fctx.strokeStyle = shadeHex(floorCol, -18);
+        _fctx.lineWidth = 2;
+        for (var ti = 0; ti < 128; ti += 32) {
+          _fctx.beginPath(); _fctx.moveTo(0, ti); _fctx.lineTo(128, ti); _fctx.stroke();
+          var off = (ti % 64 === 0) ? 0 : 16;
+          for (var tj = off; tj < 128; tj += 32) {
+            _fctx.beginPath(); _fctx.moveTo(tj, ti); _fctx.lineTo(tj, ti + 32); _fctx.stroke();
+          }
+        }
+        _fctx.fillStyle = shadeHex(floorCol, 10);
+        _fctx.fillRect(4, 4, 24, 24);
+        _fctx.fillRect(52, 36, 24, 24);
+      }
+      var _fTex = new THREE.CanvasTexture(_fc);
+      _fTex.wrapS = THREE.RepeatWrapping;
+      _fTex.wrapT = THREE.RepeatWrapping;
+      _fTex.repeat.set(Math.max(4, Math.round(W / 26)), Math.max(4, Math.round(zLen / 26)));
+
+      // Textured biome pad (MeshLambertMaterial = crisp, rich & super fast on mobile/tablet!)
       var zFloor = new THREE.Mesh(
         new THREE.BoxGeometry(W, 1.0, zLen + 0.15),
-        new THREE.MeshLambertMaterial({ color: floorCol })
+        new THREE.MeshLambertMaterial({ color: '#ffffff', map: _fTex })
       );
       zFloor.position.set(0, -0.5, zMid);
       zFloor.receiveShadow = true;
       scene.add(zFloor);
 
-      // Natural clean biome edge — no glowing neon divider strip!
+      // Subtle blended natural transition border (low & clean, zero harsh slabs!)
+      var _borderMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(W, 0.14, 2.2),
+        new THREE.MeshLambertMaterial({ color: shadeHex(floorCol, -20) })
+      );
+      _borderMesh.position.set(0, 0.04, z.zMax);
+      scene.add(_borderMesh);
 
       // Minimal slim biome marker post + clean floating sign on the far left edge (zero corner clutter!)
       var postMesh = new THREE.Mesh(
@@ -1681,7 +1953,7 @@
       };
       var id = _propThemeMap[bz.id] || 'temple';
       var zSpan = Math.max(180, bz.zMax - bz.zMin);
-      var countPerSide = 2;
+      var countPerSide = 3;
 
       var _lam = function (col) { return new THREE.MeshLambertMaterial({ color: col }); };
       var _mkGrp = function (x, z, rotY) {
@@ -2029,6 +2301,19 @@
             }
           }
         }
+      }
+      // Subtle grounded stone/mound/crystal clusters so mid & late biomes feel rich and alive!
+      for (var mc = 0; mc < 4; mc++) {
+        var ms = zIdx * 211 + mc * 31;
+        var mSide = mc % 2 === 0 ? -1 : 1;
+        var mx = mSide * (28 + seedRand(ms) * 86);
+        var mz = bz.zMax - 20 - seedRand(ms + 3) * (zSpan - 40);
+        var msc = 0.75 + seedRand(ms + 9) * 0.9;
+        var mg = _mkGrp(mx, mz, seedRand(ms + 5) * Math.PI);
+        var rockCol = shadeHex(bz.color, -24);
+        var accCol = bz.accent || shadeHex(bz.color, 18);
+        _put(mg, new THREE.DodecahedronGeometry(msc * 1.45, 0), rockCol, 0, msc * 0.55, 0);
+        _put(mg, new THREE.DodecahedronGeometry(msc * 0.95, 0), accCol, msc * 1.15, msc * 0.4, msc * 0.35);
       }
     });
 
