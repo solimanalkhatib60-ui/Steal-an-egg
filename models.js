@@ -1457,93 +1457,60 @@
       eternal_apex:    { floor: '#09090b', hill: '#18181b', pool: '#f43f5e', poolEm: '#e11d48', tree: '#27272a', cry: '#fef08a', bridge: '#facc15' },
     };
 
-    C.ZONES.forEach(function (z) {
-      var st = biomeStyle[z.id] || biomeStyle.meadow;
+    // === CLEAN OPEN STEAL-AN-EGG STYLE 50 BIOMES (no bridges, no canals, no road clutter, crisp Lambert graphics!) ===
+    var _edgePillarGeo = new THREE.BoxGeometry(2.4, 7.5, 2.4);
+    var _dividerGeo = new THREE.BoxGeometry(W, 0.08, 1.4);
+    var _sideRailGeo = null;
+    C.ZONES.forEach(function (z, zIdx) {
+      var st = biomeStyle[z.id] || null;
+      var floorCol = st ? st.floor : z.color;
+      var hillCol = st ? st.hill : z.color;
       var zLen = Math.abs(z.zMax - z.zMin);
       var zMid = (z.zMax + z.zMin) / 2;
 
+      // Crisp flat biome pad (MeshLambertMaterial = vibrant + super fast on mobile/tablet!)
       var zFloor = new THREE.Mesh(
-        new THREE.BoxGeometry(W, 1.0, zLen + 0.5),
-        new THREE.MeshStandardMaterial({ color: st.floor, roughness: 0.88 })
+        new THREE.BoxGeometry(W, 1.0, zLen + 0.15),
+        new THREE.MeshLambertMaterial({ color: floorCol })
       );
       zFloor.position.set(0, -0.5, zMid);
       zFloor.receiveShadow = true;
       scene.add(zFloor);
 
-      // Transverse water / lava / ice canal across the corridor with a wide center bridge!
-      if (z.id !== 'meadow') {
-        var canal = new THREE.Mesh(
-          new THREE.BoxGeometry(W, 0.22, 26),
-          new THREE.MeshStandardMaterial({ color: st.pool, emissive: st.poolEm, emissiveIntensity: z.id === 'ember' || z.id === 'astral' ? 0.55 : 0.2, roughness: 0.22 })
-        );
-        canal.position.set(0, 0.04, zMid);
-        scene.add(canal);
-
-        var deck = new THREE.Mesh(
-          new THREE.BoxGeometry(26, 0.85, 34),
-          new THREE.MeshStandardMaterial({ color: st.bridge, roughness: 0.7 })
-        );
-        deck.position.set(0, 0.75, zMid); deck.receiveShadow = true;
-        scene.add(deck);
-        [-12.2, 12.2].forEach(function (rx) {
-          var rail = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 34), new THREE.MeshStandardMaterial({ color: z.accent }));
-          rail.position.set(rx, 1.85, zMid);
-          scene.add(rail);
-        });
-      }
-
-      // Monumental Zone Entry Gate Arch spanning the central highway at z.zMax
-      var gate = new THREE.Group();
-      var gArch = new THREE.Mesh(
-        new THREE.TorusGeometry(13.5, 0.95, 8, 24, Math.PI),
-        new THREE.MeshStandardMaterial({ color: z.color, emissive: z.color, emissiveIntensity: 0.42 })
+      // Sleek subtle glowing divider strip on the ground between biomes (zero Z-fighting, zero blocking!)
+      var divider = new THREE.Mesh(
+        _dividerGeo,
+        new THREE.MeshBasicMaterial({ color: z.accent || '#fef08a' })
       );
-      gArch.position.y = 0.2;
-      var pL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 11, 2.2), new THREE.MeshStandardMaterial({ color: st.hill }));
-      pL.position.set(-13.5, 5.5, 0);
-      var pR = pL.clone(); pR.position.x = 13.5;
-      var gSign = new THREE.Mesh(
-        new THREE.BoxGeometry(18.5, 3.6, 0.45),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture(z.name.toUpperCase(), 'P.Lv.' + z.unlockLevel + ' • S.Lv.' + z.unlockSpeedLevel + ' • Egg ' + z.eggLevelMin + '-' + z.eggLevelMax, z.color) })
+      divider.position.set(0, 0.03, z.zMax);
+      scene.add(divider);
+
+      // Clean low-profile side boundary pillars + sleek signpost on the LEFT edge only (wide open center lane!)
+      var pMat = new THREE.MeshLambertMaterial({ color: hillCol });
+      var pL = new THREE.Mesh(_edgePillarGeo, pMat);
+      pL.position.set(-W / 2 + 12, 3.75, z.zMax);
+      var pR = new THREE.Mesh(_edgePillarGeo, pMat);
+      pR.position.set(W / 2 - 12, 3.75, z.zMax);
+      scene.add(pL, pR);
+
+      // Crisp side biome sign (readable without blocking the running view!)
+      var sideSign = new THREE.Mesh(
+        new THREE.BoxGeometry(14.5, 3.2, 0.4),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture((zIdx + 1) + '. ' + z.name.toUpperCase(), 'Egg Lv.' + z.eggLevelMin + '-' + z.eggLevelMax, z.color) })
       );
-      gSign.position.set(0, 14.5, 0);
-      gate.add(gArch, pL, pR, gSign);
-      gate.position.set(0, 0, z.zMax);
-      scene.add(gate);
+      sideSign.position.set(-W / 2 + 24, 6.4, z.zMax);
+      scene.add(sideSign);
     });
 
-    // === ONE CONTINUOUS STRAIGHT CENTRAL HIGHWAY (z = +360 -> -8780, zero overlap / zero z-fighting) ===
-    var hwMinZ = -14505;
-    var hwMaxZ = 360;
-    var hwLen = hwMaxZ - hwMinZ;
-    var hwMid = (hwMaxZ + hwMinZ) / 2;
-    var hwW = (C.SPEED_TRACK.highwayHalfWidth || 13.5) * 2;
-    var dashMat = new THREE.MeshBasicMaterial({ color: '#fef08a', side: THREE.DoubleSide });
-    var roadMat = new THREE.MeshLambertMaterial({ color: '#475569' });
-    var mainRoad = new THREE.Mesh(new THREE.BoxGeometry(hwW, 0.16, hwLen), roadMat);
-    mainRoad.position.set(0, 0.06, hwMid);
-    mainRoad.receiveShadow = true;
-    scene.add(mainRoad);
-
-    // Subtle crisp side curbs along both edges of the road
-    var curbMat = new THREE.MeshLambertMaterial({ color: '#cbd5e1' });
-    [-hwW / 2 - 0.35, hwW / 2 + 0.35].forEach(function (cx) {
-      var curb = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.24, hwLen), curbMat);
-      curb.position.set(cx, 0.10, hwMid);
-      scene.add(curb);
+    // Clean sleek side boundary curbs along the ENTIRE 15,000-unit corridor (no center road!)
+    var _wallLen = 14725;
+    var _wallMid = (205 - 14520) / 2;
+    var _wallMat = new THREE.MeshLambertMaterial({ color: '#1e293b' });
+    [-W / 2 + 1.5, W / 2 - 1.5].forEach(function (wx) {
+      var sideWall = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.2, _wallLen), _wallMat);
+      sideWall.position.set(wx, 1.1, _wallMid);
+      scene.add(sideWall);
     });
-
-    // Painted center dashed line every 16 units down the ENTIRE highway to -8780!
-    var dashCount = Math.floor((352 - (hwMinZ + 12)) / 16);
-    var dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 6.5), dashMat, dashCount);
-    var dObj = new THREE.Object3D();
-    for (var di = 0; di < dashCount; di++) {
-      dObj.position.set(0, 0.17, 352 - di * 16);
-      dObj.rotation.set(-Math.PI / 2, 0, 0);
-      dObj.updateMatrix();
-      dashes.setMatrixAt(di, dObj.matrix);
-    }
-    scene.add(dashes);
 
     // Single Rare Timed Event Treadmill (appears 5 min, disappears 15 min)
     var eventTmGroups = [];
@@ -1706,13 +1673,13 @@
 
     C.ZONES.forEach(function (bz, zIdx) {
       var id = bz.id;
-      var zSpan = Math.max(200, bz.zMax - bz.zMin);
-      var countPerSide = 8;
+      var zSpan = Math.max(180, bz.zMax - bz.zMin);
+      var countPerSide = 2;
       for (var pi = 0; pi < countPerSide; pi++) {
         for (var side = -1; side <= 1; side += 2) {
           var seed = zIdx * 137 + pi * 17 + (side > 0 ? 9 : 2);
           var pz = bz.zMax - 28 - (pi / Math.max(1, countPerSide - 1)) * (zSpan - 56) + (seedRand(seed + 1) - 0.5) * 14;
-          var px = side * (24 + seedRand(seed) * 40);
+          var px = side * (82 + seedRand(seed) * 32);
           var sc = 0.85 + seedRand(seed + 7) * 0.55;
           // Guarantee 4 distinct prop types rotating cleanly with side offset so neighbors never look identical
           var v = (pi + (side > 0 ? 2 : 0)) % 4;
