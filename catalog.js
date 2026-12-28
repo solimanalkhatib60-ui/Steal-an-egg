@@ -153,44 +153,7 @@
     return map[zoneId] || 1;
   }
 
-  const BIOME_Z_BANDS = {
-    meadow        : { zMax: 205, zMin: -245 },
-    coral         : { zMax: -245, zMin: -695 },
-    desert        : { zMax: -695, zMin: -1145 },
-    jungle        : { zMax: -1145, zMin: -1595 },
-    ember         : { zMax: -1595, zMin: -2045 },
-    frost         : { zMax: -2045, zMin: -2495 },
-    sky           : { zMax: -2495, zMin: -2945 },
-    storm         : { zMax: -2945, zMin: -3395 },
-    astral        : { zMax: -3395, zMin: -3845 },
-    abyss         : { zMax: -3845, zMin: -4295 },
-    cyber         : { zMax: -4295, zMin: -4745 },
-    nova          : { zMax: -4745, zMin: -5195 },
-    shadow        : { zMax: -5195, zMin: -5645 },
-    glacier       : { zMax: -5645, zMin: -6095 },
-    dragon_peak   : { zMax: -6095, zMin: -6545 },
-    infinity      : { zMax: -6545, zMin: -6995 },
-    neon_lab      : { zMax: -6995, zMin: -7445 },
-    celestial     : { zMax: -7445, zMin: -7895 },
-    solar_core    : { zMax: -7895, zMin: -8345 },
-    omega_horizon : { zMax: -8345, zMin: -8795 },
-    emerald_rift    : { zMax: -8795,  zMin: -9245  },
-    crimson_dunes   : { zMax: -9245,  zMin: -9695  },
-    thunder_citadel : { zMax: -9695,  zMin: -10145 },
-    aurora_tundra   : { zMax: -10145, zMin: -10595 },
-    obsidian_forge  : { zMax: -10595, zMin: -11045 },
-    starlight_reef  : { zMax: -11045, zMin: -11495 },
-    void_sanctum    : { zMax: -11495, zMin: -11945 },
-    prisma_kingdom  : { zMax: -11945, zMin: -12395 },
-    astral_crown    : { zMax: -12395, zMin: -12845 },
-    eternal_apex    : { zMax: -12845, zMin: -14520 },
-  };
-  ZONES.forEach(function (z) {
-    var b = BIOME_Z_BANDS[z.id] || { zMax: 205, zMin: -60 };
-    z.zMax = b.zMax;
-    z.zMin = b.zMin;
-    z.unlockSpeedLevel = getZoneUnlockSpeed(z.id);
-  });
+  // All 50 biomes keep their exact non-overlapping zMin/zMax bounds directly from ZONES (205 down to -14520).
 
     // Clean readable number formatter (never cluttered digits)
   function formatCompact(n) {
