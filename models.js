@@ -1782,24 +1782,24 @@
       var pg = new THREE.Group();
       // Sleek treadmill frame matching the player's base treadmill style!
       var deck = new THREE.Mesh(
-        new THREE.BoxGeometry(4.2, 0.45, 7.0),
+        new THREE.BoxGeometry(3.0, 0.45, 6.4),
         new THREE.MeshStandardMaterial({ color: '#0f172a', emissive: '#0284c7', emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.5 })
       );
       deck.position.y = 0.28;
       var belt = new THREE.Mesh(
-        new THREE.BoxGeometry(3.1, 0.12, 6.0),
+        new THREE.BoxGeometry(2.15, 0.12, 5.5),
         new THREE.MeshStandardMaterial({ color: '#1e293b', emissive: '#22d3ee', emissiveIntensity: 0.35 })
       );
       belt.position.y = 0.52;
       var railMat = new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#f59e0b', emissiveIntensity: 0.5, metalness: 0.65, roughness: 0.25 });
-      [-1.95, 1.95].forEach(function (rx) {
+      [-1.35, 1.35].forEach(function (rx) {
         var post = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.8, 0.26), railMat);
         post.position.set(rx, 1.6, -3.1);
         var sideBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 3.2), railMat);
         sideBar.position.set(rx, 2.35, -1.6);
         pg.add(post, sideBar);
       });
-      var consoleBox = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.4, 0.45), new THREE.MeshStandardMaterial({ color: '#0f172a', emissive: '#38bdf8', emissiveIntensity: 0.4 }));
+      var consoleBox = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.3, 0.45), new THREE.MeshStandardMaterial({ color: '#0f172a', emissive: '#38bdf8', emissiveIntensity: 0.4 }));
       consoleBox.position.set(0, 3.05, -3.1);
       var signP = new THREE.Mesh(
         new THREE.BoxGeometry(5.6, 1.45, 0.2),
@@ -2414,7 +2414,49 @@
       scene.add(gate);
     });
 
-    return { centerCrystal: crystal, omegaGem: aGem, eventTmGroups: eventTmGroups };
+    // Sleek World 2 Portal Gate at the exact border between World 1 (Biomes 1–25) & World 2 (Biomes 26–50)
+    var w2z = C.WORLD2_BORDER_Z || -7158;
+    var w2Gate = new THREE.Group();
+    var w2MatP = new THREE.MeshLambertMaterial({ color: '#1e293b' });
+    var w2MatA = new THREE.MeshLambertMaterial({ color: '#38bdf8' });
+    var w2MatG = new THREE.MeshLambertMaterial({ color: '#facc15' });
+    [-36, 36].forEach(function (gx) {
+      var pBase = new THREE.Mesh(new THREE.BoxGeometry(6.5, 2.2, 6.5), w2MatP);
+      pBase.position.set(gx, 1.1, w2z); w2Gate.add(pBase);
+      var pCol = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.6, 18, 8), w2MatP);
+      pCol.position.set(gx, 11.2, w2z); w2Gate.add(pCol);
+      var pOrb = new THREE.Mesh(new THREE.OctahedronGeometry(2.2, 0), w2MatG);
+      pOrb.position.set(gx, 22.0, w2z); w2Gate.add(pOrb);
+    });
+    var w2Arch = new THREE.Mesh(new THREE.TorusGeometry(36, 1.4, 8, 28, Math.PI), w2MatA);
+    w2Arch.position.set(0, 12, w2z); w2Gate.add(w2Arch);
+    var w2Sign = new THREE.Mesh(
+      new THREE.BoxGeometry(28, 6.2, 0.7),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture('WORLD 2 • 500T+ SPEED', 'BIOMES 26–50 • MAX 10Sx', '#38bdf8') })
+    );
+    w2Sign.position.set(0, 24.5, w2z); w2Gate.add(w2Sign);
+    scene.add(w2Gate);
+
+    // Build biomeGroups so app.js can cheaply hide far-away biomes on weak devices (even with 8 players!)
+    var biomeGroups = C.ZONES.map(function (z) {
+      return { id: z.id, world: z.world || 1, zMin: z.zMin, zMax: z.zMax, zMid: (z.zMin + z.zMax) / 2, meshes: [] };
+    });
+    scene.children.forEach(function (ch) {
+      if (ch === w2Gate || ch === fountain || ch === wildHub || ch === upgShop || ch === lb || ch === altar) return;
+      var cz = ch.position ? ch.position.z : 0;
+      if (cz > 205.5) return; // keep safe zone always visible!
+      if (eventTmGroups.indexOf(ch) !== -1) return;
+      if (ch.geometry && ch.geometry.type === 'BoxGeometry' && ch.geometry.parameters && ch.geometry.parameters.depth > 5000) return; // outer corridor walls
+      for (var bi = 0; bi < biomeGroups.length; bi++) {
+        var bg = biomeGroups[bi];
+        if (cz <= bg.zMax + 2 && cz >= bg.zMin - 2) {
+          bg.meshes.push(ch);
+          break;
+        }
+      }
+    });
+
+    return { centerCrystal: crystal, omegaGem: aGem, eventTmGroups: eventTmGroups, biomeGroups: biomeGroups, w2Gate: w2Gate };
   }
 
   function buildPavilion(title, subtitle, accentColor, roofColor) {
@@ -2723,19 +2765,19 @@
     var tmOff = C.WORLD.baseTreadmillOffset || { x: 6.2, z: 6.2 };
     var tmGroup = new THREE.Group();
     var tmDeck = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.36, 5.2),
+      new THREE.BoxGeometry(2.45, 0.36, 4.9),
       new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.45, metalness: 0.35 })
     );
     tmDeck.position.y = 0.22;
     var tmBelt = new THREE.Mesh(
-      new THREE.BoxGeometry(2.35, 0.08, 4.4),
+      new THREE.BoxGeometry(1.75, 0.08, 4.2),
       new THREE.MeshStandardMaterial({ color: '#1e293b', emissive: '#06b6d4', emissiveIntensity: 0.55, roughness: 0.35 })
     );
     tmBelt.position.y = 0.42;
     var railL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.2, 8), new THREE.MeshStandardMaterial({ color: '#94a3b8' }));
-    railL.position.set(-1.35, 1.35, -1.7);
-    var railR = railL.clone(); railR.position.x = 1.35;
-    var consoleBox = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.85, 0.35), new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 0.4 }));
+    railL.position.set(-1.02, 1.35, -1.7);
+    var railR = railL.clone(); railR.position.x = 1.02;
+    var consoleBox = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.85, 0.35), new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 0.4 }));
     consoleBox.position.set(0, 2.25, -1.8);
     var tmSign = new THREE.Mesh(
       new THREE.BoxGeometry(3.6, 0.95, 0.14),
@@ -2769,7 +2811,7 @@
     var tmChevrons = [];
     for (var ch = 0; ch < 3; ch++) {
       var bar = new THREE.Mesh(
-        new THREE.BoxGeometry(2.1, 0.06, 0.24),
+        new THREE.BoxGeometry(1.55, 0.06, 0.24),
         new THREE.MeshBasicMaterial({ color: '#fde047' })
       );
       bar.position.set(0, 0.48, -1.6 + ch * 1.6);
