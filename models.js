@@ -1665,468 +1665,367 @@
 
     C.ZONES.forEach(function (bz, zIdx) {
       var _propThemeMap = {
-        forest: 'meadow', lake: 'starlight_reef', desert: 'coral', jungle: 'emerald_rift', snow: 'frost',
-        volcano: 'ember', abyss_ocean: 'starlight_reef', prehistoric: 'emerald_rift', stormlands: 'thunder_citadel',
-        cosmic: 'astral', cherry_blossom: 'prisma_kingdom', titan_temple: 'crimson_dunes', angels_demons: 'eternal_apex',
-        enchanted_forest: 'aurora_tundra', alien_planet: 'astral_crown', coral_cove: 'coral', bamboo_vale: 'meadow',
-        amber_canyon: 'crimson_dunes', frost_peaks: 'frost', magma_core: 'ember', sunken_ruins: 'starlight_reef',
-        dino_valley: 'emerald_rift', thunder_ridge: 'thunder_citadel', starlight_bay: 'astral', sakura_shrine: 'prisma_kingdom',
-        golden_ruins: 'coral', heaven_gate: 'sky', inferno_pit: 'ember', mystic_grove: 'aurora_tundra',
-        nebula_rift: 'void_sanctum', crystal_caves: 'frost', emerald_spire: 'emerald_rift', crimson_waste: 'crimson_dunes',
-        aurora_ice: 'aurora_tundra', obsidian_gate: 'obsidian_forge', plasma_zone: 'void_sanctum', sunfire_oasis: 'coral',
-        glacial_arch: 'frost', neon_grid: 'thunder_citadel', prism_garden: 'prisma_kingdom', shadow_realm: 'void_sanctum',
-        solar_flare: 'ember', void_edge: 'obsidian_forge', lunar_crown: 'sky', comet_trail: 'thunder_citadel',
-        astral_hall: 'astral', galaxy_core: 'astral_crown', omega_vault: 'aurora_tundra', divine_sanctum: 'astral_crown',
-        eternal_apex: 'eternal_apex'
+        forest: 'meadow', bamboo_vale: 'meadow',
+        lake: 'coral', abyss_ocean: 'coral', coral_cove: 'coral', sunken_ruins: 'coral', starlight_bay: 'coral',
+        desert: 'desert', amber_canyon: 'desert', golden_ruins: 'desert', sunfire_oasis: 'desert',
+        jungle: 'jungle', prehistoric: 'jungle', dino_valley: 'jungle',
+        snow: 'frost', frost_peaks: 'frost', aurora_ice: 'frost', glacial_arch: 'frost',
+        volcano: 'ember', magma_core: 'ember', inferno_pit: 'ember', solar_flare: 'ember',
+        cherry_blossom: 'sakura', sakura_shrine: 'sakura', prism_garden: 'sakura',
+        stormlands: 'storm', thunder_ridge: 'storm', neon_grid: 'storm', comet_trail: 'storm',
+        titan_temple: 'temple', heaven_gate: 'temple', divine_sanctum: 'temple',
+        enchanted_forest: 'mystic', mystic_grove: 'mystic', emerald_spire: 'mystic', crystal_caves: 'mystic',
+        angels_demons: 'void_monument', shadow_realm: 'void_monument', void_edge: 'void_monument', obsidian_gate: 'void_monument', crimson_waste: 'void_monument',
+        cosmic: 'cosmic', alien_planet: 'cosmic', nebula_rift: 'cosmic', plasma_zone: 'cosmic',
+        astral_hall: 'cosmic', galaxy_core: 'cosmic', omega_vault: 'cosmic', lunar_crown: 'cosmic', eternal_apex: 'void_monument'
       };
-      var id = _propThemeMap[bz.id] || bz.id;
+      var id = _propThemeMap[bz.id] || 'temple';
       var zSpan = Math.max(180, bz.zMax - bz.zMin);
       var countPerSide = 2;
+
+      var _lam = function (col) { return new THREE.MeshLambertMaterial({ color: col }); };
+      var _mkGrp = function (x, z, rotY) {
+        var g = new THREE.Group();
+        g.position.set(x, 0, z);
+        if (rotY) g.rotation.y = rotY;
+        scene.add(g);
+        return g;
+      };
+      var _put = function (g, geo, col, x, y, z, rx, ry, rz) {
+        var m = new THREE.Mesh(geo, _lam(col));
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx;
+        if (ry) m.rotation.y = ry;
+        if (rz) m.rotation.z = rz;
+        g.add(m);
+        return m;
+      };
+      var _plinth = function (g, s, h, col1, col2) {
+        _put(g, new THREE.CylinderGeometry(s * 1.05, s * 1.2, h * 0.55, 8), col1, 0, h * 0.275, 0);
+        _put(g, new THREE.CylinderGeometry(s * 0.86, s * 0.96, h * 0.45, 8), col2 || col1, 0, h * 0.775, 0);
+      };
+      var _crystalCluster = function (g, s, cMain, cSec, cBase) {
+        _plinth(g, s * 2.1, s * 0.9, cBase || '#475569', cBase || '#64748b');
+        _put(g, new THREE.ConeGeometry(s * 0.95, s * 5.6, 5), cMain, 0, s * 3.1, 0, 0.08, 0.2, 0.05);
+        _put(g, new THREE.ConeGeometry(s * 0.65, s * 3.9, 5), cSec, s * 1.05, s * 2.2, s * 0.35, 0.18, 0.6, -0.34);
+        _put(g, new THREE.ConeGeometry(s * 0.58, s * 3.3, 5), cSec, -s * 0.95, s * 1.9, -s * 0.28, -0.15, 0.4, 0.36);
+        _put(g, new THREE.ConeGeometry(s * 0.42, s * 2.2, 5), cMain, s * 0.25, s * 1.4, -s * 0.95, -0.28, 0.9, 0.12);
+      };
+      var _layeredTree = function (g, s, trunkCol, leaf1, leaf2, leaf3, fruitCol) {
+        _put(g, new THREE.CylinderGeometry(s * 0.45, s * 0.78, s * 3.6, 7), trunkCol, 0, s * 1.8, 0);
+        _put(g, new THREE.CylinderGeometry(s * 0.95, s * 1.15, s * 0.45, 7), trunkCol, 0, s * 0.22, 0);
+        _put(g, new THREE.SphereGeometry(s * 2.15, 9, 7), leaf1, 0, s * 4.55, 0);
+        _put(g, new THREE.SphereGeometry(s * 1.55, 8, 6), leaf2, s * 1.15, s * 5.2, s * 0.55);
+        _put(g, new THREE.SphereGeometry(s * 1.45, 8, 6), leaf3 || leaf2, -s * 1.05, s * 5.05, -s * 0.45);
+        _put(g, new THREE.SphereGeometry(s * 1.25, 8, 6), leaf1, 0.1 * s, s * 6.0, 0);
+        if (fruitCol) {
+          _put(g, new THREE.SphereGeometry(s * 0.3, 6, 5), fruitCol, s * 1.65, s * 4.2, s * 1.1);
+          _put(g, new THREE.SphereGeometry(s * 0.28, 6, 5), fruitCol, -s * 1.45, s * 4.4, s * 1.15);
+          _put(g, new THREE.SphereGeometry(s * 0.26, 6, 5), fruitCol, s * 0.65, s * 5.45, -s * 1.35);
+        }
+      };
+      var _framedArch = function (g, s, pillarCol, trimCol, gemCol) {
+        _put(g, new THREE.BoxGeometry(s * 1.6, s * 0.7, s * 1.6), trimCol, -s * 2.3, s * 0.35, 0);
+        _put(g, new THREE.BoxGeometry(s * 1.6, s * 0.7, s * 1.6), trimCol, s * 2.3, s * 0.35, 0);
+        _put(g, new THREE.CylinderGeometry(s * 0.55, s * 0.68, s * 4.2, 8), pillarCol, -s * 2.3, s * 2.6, 0);
+        _put(g, new THREE.CylinderGeometry(s * 0.55, s * 0.68, s * 4.2, 8), pillarCol, s * 2.3, s * 2.6, 0);
+        _put(g, new THREE.TorusGeometry(s * 2.3, s * 0.48, 7, 16, Math.PI), pillarCol, 0, s * 4.4, 0);
+        _put(g, new THREE.BoxGeometry(s * 1.1, s * 1.1, s * 1.1), trimCol, 0, s * 6.8, 0, 0, Math.PI / 4, 0);
+        if (gemCol) _put(g, new THREE.OctahedronGeometry(s * 0.75, 0), gemCol, 0, s * 4.8, 0);
+      };
+
       for (var pi = 0; pi < countPerSide; pi++) {
         for (var side = -1; side <= 1; side += 2) {
           var seed = zIdx * 137 + pi * 17 + (side > 0 ? 9 : 2);
-          var pz = bz.zMax - 22 - seedRand(seed + 1) * (zSpan - 44);
-          var px = side * (18 + seedRand(seed) * 96);
-          var sc = 0.85 + seedRand(seed + 7) * 0.55;
-          // Guarantee 4 distinct prop types rotating cleanly with side offset so neighbors never look identical
+          var pz = bz.zMax - 24 - seedRand(seed + 1) * (zSpan - 48);
+          var px = side * (22 + seedRand(seed) * 90);
+          var sc = 0.88 + seedRand(seed + 7) * 0.48;
           var v = (pi + (side > 0 ? 2 : 0)) % 4;
-          var ry = (seedRand(seed + 13) - 0.5) * 1.4;
+          var ry = (seedRand(seed + 13) - 0.5) * 1.6;
+          var grp = _mkGrp(px, pz, ry);
 
           if (id === 'meadow') {
             if (v === 0) {
-              // Cozy wooden cottage with pitched roof & glowing window
-              _addBox(4.2 * sc, 3.0 * sc, 3.8 * sc, '#fde68a', px, 1.5 * sc, pz);
-              _addCone(3.4 * sc, 2.6 * sc, 4, '#b91c1c', px, 4.3 * sc, pz);
-              _addBox(1.1 * sc, 1.7 * sc, 0.2, '#78350f', px, 0.85 * sc, pz + 1.95 * sc);
-              _addBox(0.9 * sc, 0.9 * sc, 0.2, '#fef08a', px + 1.2 * sc, 1.8 * sc, pz + 1.95 * sc, 0, '#facc15');
+              // Detailed cozy wooden cottage with stone foundation, porch, chimney & window frames
+              _put(grp, new THREE.BoxGeometry(sc * 4.8, sc * 0.55, sc * 4.4), '#64748b', 0, sc * 0.275, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 4.2, sc * 2.8, sc * 3.8), '#fef3c7', 0, sc * 1.9, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 3.55, sc * 2.6, 4), '#b91c1c', 0, sc * 4.5, 0, 0, Math.PI / 4, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 0.75, sc * 1.8, sc * 0.75), '#78716c', sc * 1.2, sc * 4.9, -sc * 0.9);
+              _put(grp, new THREE.BoxGeometry(sc * 1.1, sc * 1.75, sc * 0.24), '#78350f', -sc * 0.6, sc * 1.4, sc * 1.96);
+              _put(grp, new THREE.BoxGeometry(sc * 1.35, sc * 0.28, sc * 0.9), '#92400e', -sc * 0.6, sc * 0.45, sc * 2.35);
+              _put(grp, new THREE.BoxGeometry(sc * 1.05, sc * 1.05, sc * 0.22), '#78350f', sc * 1.05, sc * 2.05, sc * 1.92);
+              _put(grp, new THREE.BoxGeometry(sc * 0.78, sc * 0.78, sc * 0.26), '#fde68a', sc * 1.05, sc * 2.05, sc * 1.94);
             } else if (v === 1) {
-              // Stone wishing well with wooden roof
-              _addCyl(1.9 * sc, 2.0 * sc, 1.5 * sc, 8, '#64748b', px, 0.75 * sc, pz);
-              _addCyl(1.4 * sc, 1.4 * sc, 0.3, 8, '#0ea5e9', px, 1.42 * sc, pz, '#0284c7');
-              _addBox(0.35 * sc, 3.4 * sc, 0.35 * sc, '#78350f', px - 1.5 * sc, 2.5 * sc, pz);
-              _addBox(0.35 * sc, 3.4 * sc, 0.35 * sc, '#78350f', px + 1.5 * sc, 2.5 * sc, pz);
-              _addCone(2.4 * sc, 1.7 * sc, 4, '#92400e', px, 4.8 * sc, pz);
+              // Stone wishing well with shingled hip roof & water surface
+              _put(grp, new THREE.CylinderGeometry(sc * 2.2, sc * 2.4, sc * 0.4, 10), '#475569', 0, sc * 0.2, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 1.75, sc * 1.85, sc * 1.45, 10), '#94a3b8', 0, sc * 1.05, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 1.38, sc * 1.38, sc * 0.25, 10), '#0ea5e9', 0, sc * 1.66, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 0.34, sc * 3.1, sc * 0.34), '#78350f', -sc * 1.45, sc * 2.9, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 0.34, sc * 3.1, sc * 0.34), '#78350f', sc * 1.45, sc * 2.9, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 2.45, sc * 1.7, 4), '#92400e', 0, sc * 5.05, 0, 0, Math.PI / 4, 0);
             } else if (v === 2) {
-              // Picnic bench + hay bales & flower tuft
-              _addBox(3.6 * sc, 0.35 * sc, 1.8 * sc, '#a16207', px, 1.15 * sc, pz);
-              _addBox(0.4 * sc, 1.15 * sc, 1.4 * sc, '#713f12', px - 1.2 * sc, 0.57 * sc, pz);
-              _addBox(0.4 * sc, 1.15 * sc, 1.4 * sc, '#713f12', px + 1.2 * sc, 0.57 * sc, pz);
-              _addCyl(1.1 * sc, 1.1 * sc, 1.6 * sc, 8, '#eab308', px + 2.8 * sc, 0.8 * sc, pz + 1.2);
-              _addSph(0.75 * sc, '#f43f5e', px - 2.2 * sc, 0.65 * sc, pz + 1.5, true);
+              // Layered fruit tree with root collar & apples
+              _layeredTree(grp, sc, '#78350f', '#16a34a', '#22c55e', '#4ade80', '#ef4444');
             } else {
-              // Fruit tree (sparse, not every spot)
-              _addCyl(0.55 * sc, 0.8 * sc, 4.2 * sc, 6, '#78350f', px, 2.1 * sc, pz);
-              _addSph(2.6 * sc, '#22c55e', px, 5.2 * sc, pz);
-              _addSph(0.45 * sc, '#ef4444', px + 1.5 * sc, 4.8 * sc, pz + 1.4 * sc, true);
-              _addSph(0.42 * sc, '#ef4444', px - 1.3 * sc, 5.5 * sc, pz + 1.5 * sc, true);
+              // Wooden picnic table + hay bales + wildflower cluster
+              _put(grp, new THREE.BoxGeometry(sc * 3.4, sc * 0.28, sc * 1.6), '#b45309', 0, sc * 1.18, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 3.4, sc * 0.2, sc * 0.55), '#92400e', 0, sc * 0.65, sc * 1.25);
+              _put(grp, new THREE.BoxGeometry(sc * 3.4, sc * 0.2, sc * 0.55), '#92400e', 0, sc * 0.65, -sc * 1.25);
+              _put(grp, new THREE.BoxGeometry(sc * 0.35, sc * 1.15, sc * 1.45), '#78350f', -sc * 1.15, sc * 0.58, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 0.35, sc * 1.15, sc * 1.45), '#78350f', sc * 1.15, sc * 0.58, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.9, sc * 0.9, sc * 1.4, 10), '#eab308', sc * 2.75, sc * 0.7, -sc * 0.6, Math.PI / 2, 0.2, 0);
             }
           } else if (id === 'coral') {
             if (v === 0) {
-              // Beach boat / sailboat on sand
-              _addBoxR(2.2 * sc, 1.0 * sc, 5.2 * sc, '#92400e', px, 0.55 * sc, pz, 0, ry, 0);
-              _addCyl(0.14 * sc, 0.16 * sc, 5.0 * sc, 6, '#78350f', px, 3.2 * sc, pz);
-              _addCone(2.0 * sc, 3.8 * sc, 3, '#f8fafc', px + 0.5 * sc, 3.6 * sc, pz);
+              // Striped coastal lighthouse on stone cliff base
+              _plinth(grp, sc * 2.3, sc * 0.9, '#64748b', '#94a3b8');
+              _put(grp, new THREE.CylinderGeometry(sc * 1.15, sc * 1.55, sc * 2.1, 10), '#f8fafc', 0, sc * 1.9, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 1.0, sc * 1.15, sc * 1.7, 10), '#dc2626', 0, sc * 3.8, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.85, sc * 1.0, sc * 1.7, 10), '#f8fafc', 0, sc * 5.5, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 1.18, sc * 1.08, sc * 0.28, 10), '#1e293b', 0, sc * 6.45, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.72, sc * 0.72, sc * 1.05, 8), '#fde047', 0, sc * 7.05, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 0.98, sc * 1.05, 8), '#dc2626', 0, sc * 8.05, 0);
             } else if (v === 1) {
-              // Striped beach umbrella & lounger
-              _addCyl(0.15 * sc, 0.15 * sc, 4.4 * sc, 6, '#e2e8f0', px, 2.2 * sc, pz);
-              _addCone(2.8 * sc, 1.3 * sc, 8, '#06b6d4', px, 4.6 * sc, pz);
-              _addBox(1.3 * sc, 0.45 * sc, 2.8 * sc, '#facc15', px + 1.8 * sc, 0.35 * sc, pz);
+              // Beached wooden sailboat with keel, cabin & triangular sail
+              _put(grp, new THREE.BoxGeometry(sc * 2.0, sc * 0.9, sc * 4.4), '#92400e', 0, sc * 0.45, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 1.4, sc * 1.8, 4), '#78350f', 0, sc * 0.48, sc * 2.85, Math.PI / 2, Math.PI / 4, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 1.6, sc * 0.55, sc * 1.8), '#fef3c7', 0, sc * 1.12, -sc * 0.75);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.14, sc * 0.18, sc * 5.4, 7), '#78350f', 0, sc * 3.2, sc * 0.35);
+              _put(grp, new THREE.ConeGeometry(sc * 1.75, sc * 3.7, 3), '#f8fafc', sc * 0.45, sc * 3.9, sc * 0.35, 0, Math.PI / 6, 0);
             } else if (v === 2) {
-              // Glowing giant clam shell with pearl
-              _addArch(2.0 * sc, 0.45 * sc, '#f472b6', px, 0.4 * sc, pz, ry);
-              _addCyl(2.1 * sc, 2.2 * sc, 0.4 * sc, 10, '#fbcfe8', px, 0.25 * sc, pz);
-              _addSph(0.85 * sc, '#ffffff', px, 1.05 * sc, pz, true);
+              // Hinged giant pearl clam resting on sea stone
+              _put(grp, new THREE.CylinderGeometry(sc * 2.1, sc * 2.35, sc * 0.45, 10), '#fbcfe8', 0, sc * 0.22, 0);
+              _put(grp, new THREE.TorusGeometry(sc * 1.75, sc * 0.42, 7, 14, Math.PI), '#f472b6', 0, sc * 0.55, -sc * 0.7, -0.35, 0, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 0.78, 10, 8), '#f8fafc', 0, sc * 1.0, sc * 0.1);
             } else {
-              // Coastal lighthouse mini-beacon
-              _addCyl(0.9 * sc, 1.45 * sc, 6.4 * sc, 8, '#f8fafc', px, 3.2 * sc, pz);
-              _addCyl(1.0 * sc, 1.15 * sc, 1.3 * sc, 8, '#ef4444', px, 4.2 * sc, pz);
-              _addSph(0.85 * sc, '#fde047', px, 6.9 * sc, pz, true);
+              // Sculpted coral reef arch with sea stones
+              _framedArch(grp, sc, '#fb7185', '#0e7490', '#67e8f9');
             }
           } else if (id === 'desert') {
             if (v === 0) {
-              // Golden sandstone pyramid with glowing apex
-              _addCone(4.8 * sc, 7.2 * sc, 4, '#f59e0b', px, 3.6 * sc, pz);
-              _addOct(1.0 * sc, '#fef08a', px, 7.5 * sc, pz, '#facc15');
+              // Stepped golden pyramid with dark temple doorway & capstone
+              _put(grp, new THREE.BoxGeometry(sc * 7.2, sc * 0.85, sc * 7.2), '#b45309', 0, sc * 0.425, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 4.8, sc * 6.4, 4), '#d97706', 0, sc * 3.9, 0, 0, Math.PI / 4, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 1.25, sc * 1.7, 4), '#fde047', 0, sc * 6.45, 0, 0, Math.PI / 4, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 1.3, sc * 1.65, sc * 0.8), '#451a03', 0, sc * 1.25, sc * 3.15);
             } else if (v === 1) {
-              // Desert oasis mini-pool + single palm
-              _addCyl(3.4 * sc, 3.6 * sc, 0.35, 10, '#0ea5e9', px, 0.2 * sc, pz, '#0284c7');
-              _addCyl(0.45 * sc, 0.6 * sc, 5.2 * sc, 6, '#92400e', px + 2.4 * sc, 2.6 * sc, pz);
-              _addBox(4.0 * sc, 0.5 * sc, 1.1 * sc, '#16a34a', px + 2.4 * sc, 5.2 * sc, pz, 0.25);
-              _addBox(1.1 * sc, 0.5 * sc, 4.0 * sc, '#15803d', px + 2.4 * sc, 5.2 * sc, pz, -0.25);
+              // Stylized saguaro cactus cluster with curved arms & pink blossom
+              _put(grp, new THREE.CylinderGeometry(sc * 1.9, sc * 2.2, sc * 0.45, 8), '#ca8a04', 0, sc * 0.22, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.48, sc * 0.58, sc * 4.8, 8), '#15803d', 0, sc * 2.6, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 0.48, 8, 6), '#15803d', 0, sc * 5.0, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.34, sc * 0.38, sc * 1.7, 7), '#16a34a', sc * 0.9, sc * 2.9, 0, 0, 0, Math.PI / 2);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.34, sc * 0.34, sc * 1.9, 7), '#16a34a', sc * 1.6, sc * 3.7, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.3, sc * 0.35, sc * 1.3, 7), '#16a34a', -sc * 0.8, sc * 2.3, 0, 0, 0, Math.PI / 2);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.3, sc * 0.3, sc * 1.4, 7), '#16a34a', -sc * 1.35, sc * 2.9, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 0.3, 6, 5), '#ec4899', 0, sc * 5.45, 0);
             } else if (v === 2) {
-              // Ancient broken sandstone ruins arch + clay urns
-              _addBox(1.3 * sc, 5.5 * sc, 1.3 * sc, '#d97706', px - 2.1 * sc, 2.75 * sc, pz);
-              _addBox(1.3 * sc, 4.2 * sc, 1.3 * sc, '#b45309', px + 2.1 * sc, 2.1 * sc, pz);
-              _addBox(5.6 * sc, 1.0 * sc, 1.4 * sc, '#f59e0b', px, 5.2 * sc, pz, 0.14);
-              _addSph(0.9 * sc, '#9a3412', px - 0.8 * sc, 0.85 * sc, pz + 1.8);
+              // Desert sandstone ruins arch with plinths & clay jars
+              _framedArch(grp, sc, '#d97706', '#92400e', null);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.45, sc * 0.65, sc * 1.35, 8), '#9a3412', -sc * 0.8, sc * 0.68, sc * 0.95);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.32, sc * 0.48, sc * 1.0, 8), '#b45309', sc * 0.6, sc * 0.5, sc * 1.15);
             } else {
-              // Desert camp tent + campfire
-              _addCone(2.8 * sc, 3.4 * sc, 4, '#fef3c7', px, 1.7 * sc, pz);
-              _addOct(0.65 * sc, '#f97316', px + 2.8 * sc, 0.65 * sc, pz + 1.5, '#ea580c');
-              _addCyl(0.55 * sc, 0.65 * sc, 4.0 * sc, 6, '#16a34a', px - 3.2 * sc, 2.0 * sc, pz - 1.2);
+              // Oasis pond with curved rim stones & layered palm
+              _put(grp, new THREE.CylinderGeometry(sc * 3.1, sc * 3.4, sc * 0.38, 12), '#eab308', 0, sc * 0.19, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 2.55, sc * 2.55, sc * 0.32, 12), '#0ea5e9', 0, sc * 0.28, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.35, sc * 0.52, sc * 4.9, 7), '#92400e', sc * 2.1, sc * 2.55, -sc * 0.6, 0, 0, -0.14);
+              for (var lf = 0; lf < 4; lf++) {
+                var ang = lf * Math.PI / 2 + 0.4;
+                _put(grp, new THREE.BoxGeometry(sc * 2.8, sc * 0.22, sc * 0.72), lf % 2 === 0 ? '#16a34a' : '#22c55e',
+                  sc * 2.4 + Math.cos(ang) * sc * 1.1, sc * 4.9, -sc * 0.6 + Math.sin(ang) * sc * 1.1, 0, -ang, -0.25);
+              }
             }
           } else if (id === 'jungle') {
             if (v === 0) {
-              // Carved jungle tiki totem with glowing eyes
-              _addBox(2.0 * sc, 7.2 * sc, 2.0 * sc, '#713f12', px, 3.6 * sc, pz);
-              _addBox(2.6 * sc, 0.7 * sc, 2.6 * sc, '#b45309', px, 7.3 * sc, pz);
-              _addSph(0.42 * sc, '#fde047', px - 0.45 * sc, 5.6 * sc, pz + 1.05 * sc, true);
-              _addSph(0.42 * sc, '#fde047', px + 0.45 * sc, 5.6 * sc, pz + 1.05 * sc, true);
+              // Carved jungle tiki totem with stepped pedestal & feathered crown
+              _plinth(grp, sc * 1.9, sc * 0.85, '#57534e', '#78716c');
+              _put(grp, new THREE.BoxGeometry(sc * 1.85, sc * 5.8, sc * 1.65), '#713f12', 0, sc * 3.7, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 2.25, sc * 0.65, sc * 2.05), '#92400e', 0, sc * 6.75, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 0.45, sc * 0.45, sc * 0.3), '#fde047', -sc * 0.45, sc * 5.3, sc * 0.88);
+              _put(grp, new THREE.BoxGeometry(sc * 0.45, sc * 0.45, sc * 0.3), '#fde047', sc * 0.45, sc * 5.3, sc * 0.88);
+              _put(grp, new THREE.ConeGeometry(sc * 0.38, sc * 1.6, 5), '#ef4444', -sc * 0.55, sc * 7.6, 0, 0, 0, 0.2);
+              _put(grp, new THREE.ConeGeometry(sc * 0.38, sc * 1.9, 5), '#f59e0b', 0, sc * 7.8, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 0.38, sc * 1.6, 5), '#22c55e', sc * 0.55, sc * 7.6, 0, 0, 0, -0.2);
             } else if (v === 1) {
-              // Giant glowing pink mushroom duo
-              _addCyl(0.75 * sc, 1.05 * sc, 5.0 * sc, 7, '#fef3c7', px, 2.5 * sc, pz);
-              _addCone(3.4 * sc, 2.4 * sc, 8, '#ec4899', px, 5.5 * sc, pz, '#db2777');
-              _addCyl(0.4 * sc, 0.55 * sc, 2.6 * sc, 6, '#fef3c7', px + 2.1 * sc, 1.3 * sc, pz + 1.1);
-              _addCone(1.8 * sc, 1.3 * sc, 7, '#a855f7', px + 2.1 * sc, 3.0 * sc, pz + 1.1, '#7e22ce');
+              // Giant stylized spotted mushroom cluster
+              _put(grp, new THREE.CylinderGeometry(sc * 0.62, sc * 0.92, sc * 4.4, 8), '#fef3c7', 0, sc * 2.2, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 2.55, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.58), '#ec4899', 0, sc * 4.15, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 0.42, 6, 5), '#fdf2f8', sc * 1.1, sc * 5.5, sc * 0.95);
+              _put(grp, new THREE.SphereGeometry(sc * 0.36, 6, 5), '#fdf2f8', -sc * 1.0, sc * 5.3, -sc * 0.7);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.34, sc * 0.48, sc * 2.3, 7), '#fef3c7', sc * 1.85, sc * 1.15, sc * 0.85);
+              _put(grp, new THREE.SphereGeometry(sc * 1.35, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.58), '#a855f7', sc * 1.85, sc * 2.15, sc * 0.85);
             } else if (v === 2) {
-              // Explorer camp tent + wooden crate + lantern
-              _addCone(2.9 * sc, 3.6 * sc, 3, '#15803d', px, 1.8 * sc, pz);
-              _addBox(1.6 * sc, 1.4 * sc, 1.6 * sc, '#a16207', px + 2.6 * sc, 0.7 * sc, pz + 1.0);
-              _addSph(0.55 * sc, '#fef08a', px + 2.6 * sc, 1.9 * sc, pz + 1.0, true);
+              // Layered jungle palm tree with stone cluster
+              _layeredTree(grp, sc * 1.08, '#57534e', '#14532d', '#15803d', '#16a34a', null);
             } else {
-              // Mossy jungle shrine arch with emerald crystal
-              _addArch(2.6 * sc, 0.55 * sc, '#475569', px, 2.4 * sc, pz, ry);
-              _addOct(1.2 * sc, '#10b981', px, 1.6 * sc, pz, '#059669');
-            }
-          } else if (id === 'ember') {
-            if (v === 0) {
-              // Volcanic crater with glowing magma core
-              _addCyl(2.4 * sc, 4.6 * sc, 4.5 * sc, 8, '#1c1917', px, 2.25 * sc, pz);
-              _addCyl(1.9 * sc, 1.9 * sc, 0.4, 8, '#f97316', px, 4.45 * sc, pz, '#ea580c');
-              _addSph(0.9 * sc, '#fde047', px, 5.1 * sc, pz, true);
-            } else if (v === 1) {
-              // Jagged obsidian archway
-              _addArch(3.0 * sc, 0.65 * sc, '#292524', px, 2.6 * sc, pz, ry, '#7c2d12');
-              _addOct(1.0 * sc, '#ef4444', px, 5.8 * sc, pz, '#dc2626');
-            } else if (v === 2) {
-              // Forged iron fire brazier cauldron
-              _addCyl(0.65 * sc, 1.1 * sc, 3.2 * sc, 6, '#334155', px, 1.6 * sc, pz);
-              _addCyl(2.0 * sc, 1.2 * sc, 1.5 * sc, 8, '#1e293b', px, 3.6 * sc, pz);
-              _addSph(1.3 * sc, '#f97316', px, 4.6 * sc, pz, true);
-            } else {
-              // Magma anvil forge & glowing cracked rock
-              _addBox(3.4 * sc, 1.4 * sc, 1.8 * sc, '#0f172a', px, 1.1 * sc, pz);
-              _addBox(1.8 * sc, 1.0 * sc, 1.4 * sc, '#1e293b', px, 0.5 * sc, pz);
-              _addCyl(2.2 * sc, 2.5 * sc, 0.35, 9, '#dc2626', px + 2.8 * sc, 0.2 * sc, pz, '#f97316');
+              // Mossy jungle temple arch with emerald relic
+              _framedArch(grp, sc, '#475569', '#15803d', '#10b981');
             }
           } else if (id === 'frost') {
             if (v === 0) {
-              // Cozy snow igloo with warm glowing doorway
-              _addSph(3.2 * sc, '#f8fafc', px, 0.4 * sc, pz);
-              _addBox(1.8 * sc, 1.8 * sc, 2.0 * sc, '#e2e8f0', px, 0.9 * sc, pz + 2.8 * sc);
-              _addBox(1.0 * sc, 1.2 * sc, 0.3, '#fef08a', px, 0.65 * sc, pz + 3.85 * sc, 0, '#f59e0b');
+              // Cozy snow igloo with arched tunnel entry
+              _put(grp, new THREE.SphereGeometry(sc * 2.95, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.54), '#f1f5f9', 0, 0, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 1.15, sc * 1.25, sc * 1.8, 10), '#e2e8f0', 0, sc * 0.65, sc * 2.75, Math.PI / 2, 0, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.85, sc * 0.85, sc * 0.25, 10), '#fef08a', 0, sc * 0.58, sc * 3.58, Math.PI / 2, 0, 0);
             } else if (v === 1) {
-              // Snowman with carrot nose & red scarf + hat
-              _addSph(1.9 * sc, '#f8fafc', px, 1.7 * sc, pz);
-              _addSph(1.35 * sc, '#f8fafc', px, 3.9 * sc, pz);
-              _addSph(0.95 * sc, '#f8fafc', px, 5.5 * sc, pz);
-              _addCyl(1.0 * sc, 1.0 * sc, 0.35, 8, '#ef4444', px, 4.75 * sc, pz);
-              _addCyl(0.65 * sc, 0.7 * sc, 1.2 * sc, 8, '#0f172a', px, 6.7 * sc, pz);
-              _addCone(0.24 * sc, 1.0 * sc, 6, '#f97316', px, 5.5 * sc, pz + 1.05 * sc);
+              // Layered frosted pine tree
+              _put(grp, new THREE.CylinderGeometry(sc * 0.45, sc * 0.68, sc * 2.6, 7), '#78350f', 0, sc * 1.3, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 2.9, sc * 2.8, 7), '#0f766e', 0, sc * 3.3, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 2.3, sc * 2.4, 7), '#e0f2fe', 0, sc * 4.5, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 1.7, sc * 2.2, 7), '#bae6fd', 0, sc * 5.8, 0);
             } else if (v === 2) {
-              // Striped North Pole candy-cane signpost + glowing lantern
-              _addCyl(0.32 * sc, 0.36 * sc, 6.0 * sc, 6, '#f8fafc', px, 3.0 * sc, pz);
-              _addCyl(0.38 * sc, 0.38 * sc, 1.4 * sc, 6, '#ef4444', px, 2.2 * sc, pz);
-              _addCyl(0.38 * sc, 0.38 * sc, 1.4 * sc, 6, '#ef4444', px, 4.4 * sc, pz);
-              _addBox(3.4 * sc, 0.9 * sc, 0.35, '#0284c7', px + 1.2 * sc, 5.0 * sc, pz, 0.1);
+              // Snowman with scarf, buttons, carrot nose & top hat
+              _put(grp, new THREE.SphereGeometry(sc * 1.65, 10, 8), '#f8fafc', 0, sc * 1.45, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 1.2, 10, 8), '#f8fafc', 0, sc * 3.45, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 0.86, 10, 8), '#f8fafc', 0, sc * 4.95, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.92, sc * 0.92, sc * 0.28, 10), '#dc2626', 0, sc * 4.28, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.95, sc * 0.95, sc * 0.16, 10), '#0f172a', 0, sc * 5.65, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.56, sc * 0.62, sc * 1.05, 8), '#0f172a', 0, sc * 6.22, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 0.2, sc * 0.85, 6), '#f97316', 0, sc * 4.95, sc * 0.95, Math.PI / 2, 0, 0);
             } else {
-              // Sparkling blue ice crystal cluster
-              _addOct(2.8 * sc, '#7dd3fc', px, 3.4 * sc, pz, '#38bdf8');
-              _addCone(1.5 * sc, 6.2 * sc, 5, '#bae6fd', px + 1.8 * sc, 3.1 * sc, pz, '#0ea5e9');
-              _addCone(1.1 * sc, 4.4 * sc, 5, '#e0f2fe', px - 1.6 * sc, 2.2 * sc, pz + 1.0);
+              // Glacial crystal cluster emerging from snow bank
+              _crystalCluster(grp, sc, '#7dd3fc', '#bae6fd', '#e0f2fe');
             }
-          } else if (id === 'sky') {
+          } else if (id === 'ember') {
             if (v === 0) {
-              // Sunken gold treasure chest
-              _addBox(3.2 * sc, 1.8 * sc, 2.2 * sc, '#78350f', px, 0.9 * sc, pz);
-              _addBox(3.4 * sc, 0.6 * sc, 2.4 * sc, '#facc15', px, 1.9 * sc, pz, 0, '#eab308');
-              _addSph(0.65 * sc, '#67e8f9', px, 2.5 * sc, pz, true);
+              // Layered basalt volcano mound with lava pool core
+              _put(grp, new THREE.CylinderGeometry(sc * 2.1, sc * 4.2, sc * 3.8, 9), '#1c1917', 0, sc * 1.9, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 1.65, sc * 1.95, sc * 0.85, 9), '#44403c', 0, sc * 3.9, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 1.38, sc * 1.38, sc * 0.28, 9), '#f97316', 0, sc * 4.35, 0);
             } else if (v === 1) {
-              // Glowing giant jellyfish dome
-              _addSph(2.6 * sc, '#22d3ee', px, 6.8 * sc, pz, true);
-              _addCyl(0.18 * sc, 0.12 * sc, 4.6 * sc, 5, '#a855f7', px - 1.1 * sc, 3.8 * sc, pz, '#7e22ce');
-              _addCyl(0.18 * sc, 0.12 * sc, 4.6 * sc, 5, '#a855f7', px + 1.1 * sc, 3.8 * sc, pz, '#7e22ce');
-              _addCyl(0.18 * sc, 0.12 * sc, 4.6 * sc, 5, '#f472b6', px, 3.6 * sc, pz, '#db2777');
+              // Forged iron fire cauldron on tripod legs
+              _put(grp, new THREE.CylinderGeometry(sc * 1.65, sc * 1.0, sc * 1.5, 9), '#1e293b', 0, sc * 2.15, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 1.85, sc * 1.75, sc * 0.28, 9), '#334155', 0, sc * 2.9, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 0.3, sc * 1.8, sc * 0.3), '#0f172a', -sc * 0.85, sc * 0.9, sc * 0.7);
+              _put(grp, new THREE.BoxGeometry(sc * 0.3, sc * 1.8, sc * 0.3), '#0f172a', sc * 0.85, sc * 0.9, sc * 0.7);
+              _put(grp, new THREE.BoxGeometry(sc * 0.3, sc * 1.8, sc * 0.3), '#0f172a', 0, sc * 0.9, -sc * 1.0);
+              _put(grp, new THREE.ConeGeometry(sc * 1.05, sc * 1.85, 6), '#f97316', 0, sc * 3.7, 0);
             } else if (v === 2) {
-              // Giant sunken anchor monument
-              _addCyl(0.45 * sc, 0.55 * sc, 6.8 * sc, 6, '#334155', px, 3.4 * sc, pz);
-              _addBox(4.2 * sc, 0.7 * sc, 0.7 * sc, '#475569', px, 5.2 * sc, pz);
-              _addArch(2.0 * sc, 0.45 * sc, '#64748b', px, 1.6 * sc, pz, 0);
+              // Carved obsidian gateway
+              _framedArch(grp, sc, '#292524', '#7c2d12', '#ef4444');
             } else {
-              // Coral arch + rising bubble pearls
-              _addArch(2.8 * sc, 0.55 * sc, '#0284c7', px, 2.4 * sc, pz, ry, '#0369a1');
-              _addSph(0.85 * sc, '#67e8f9', px - 1.2 * sc, 6.0 * sc, pz, true);
-              _addSph(0.55 * sc, '#bae6fd', px + 1.0 * sc, 7.6 * sc, pz, true);
+              // Magma crystal cluster on basalt base
+              _crystalCluster(grp, sc, '#ef4444', '#f97316', '#1c1917');
+            }
+          } else if (id === 'sakura') {
+            if (v === 0) {
+              // Authentic Japanese Torii Gate with stone bases
+              _put(grp, new THREE.CylinderGeometry(sc * 0.65, sc * 0.78, sc * 0.9, 8), '#475569', -sc * 2.45, sc * 0.45, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.65, sc * 0.78, sc * 0.9, 8), '#475569', sc * 2.45, sc * 0.45, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.45, sc * 0.52, sc * 6.4, 8), '#dc2626', -sc * 2.45, sc * 4.0, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.45, sc * 0.52, sc * 6.4, 8), '#dc2626', sc * 2.45, sc * 4.0, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 6.2, sc * 0.55, sc * 0.65), '#b91c1c', 0, sc * 5.75, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 7.6, sc * 0.72, sc * 1.15), '#dc2626', 0, sc * 7.15, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 7.8, sc * 0.25, sc * 1.25), '#0f172a', 0, sc * 7.55, 0);
+            } else if (v === 1) {
+              // Stone pagoda lantern with warm paper window
+              _plinth(grp, sc * 1.5, sc * 0.95, '#64748b', '#94a3b8');
+              _put(grp, new THREE.BoxGeometry(sc * 1.2, sc * 2.6, sc * 1.2), '#94a3b8', 0, sc * 2.25, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 1.65, sc * 0.4, sc * 1.65), '#64748b', 0, sc * 3.7, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 1.25, sc * 1.35, sc * 1.25), '#fef08a', 0, sc * 4.55, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 2.35, sc * 1.65, 4), '#334155', 0, sc * 6.0, 0, 0, Math.PI / 4, 0);
+            } else if (v === 2) {
+              // Sculpted cherry blossom tree with pink layered canopy & petals
+              _layeredTree(grp, sc * 1.05, '#57534e', '#f472b6', '#fbcfe8', '#ec4899', null);
+              _put(grp, new THREE.CylinderGeometry(sc * 2.6, sc * 2.6, sc * 0.08, 12), '#fbcfe8', 0, sc * 0.04, 0);
+            } else {
+              // Wooden tea pavilion gazebo
+              _put(grp, new THREE.BoxGeometry(sc * 4.2, sc * 0.55, sc * 4.2), '#78350f', 0, sc * 0.275, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.26, sc * 0.28, sc * 4.0, 7), '#991b1b', -sc * 1.65, sc * 2.5, -sc * 1.65);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.26, sc * 0.28, sc * 4.0, 7), '#991b1b', sc * 1.65, sc * 2.5, -sc * 1.65);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.26, sc * 0.28, sc * 4.0, 7), '#991b1b', -sc * 1.65, sc * 2.5, sc * 1.65);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.26, sc * 0.28, sc * 4.0, 7), '#991b1b', sc * 1.65, sc * 2.5, sc * 1.65);
+              _put(grp, new THREE.ConeGeometry(sc * 3.7, sc * 2.1, 4), '#f472b6', 0, sc * 5.45, 0, 0, Math.PI / 4, 0);
             }
           } else if (id === 'storm') {
             if (v === 0) {
-              // Giant dino rib-cage skeleton
-              _addBoxR(0.85 * sc, 7.8 * sc, 0.85 * sc, '#e5e7eb', px, 3.6 * sc, pz, 0, 0, side * 0.28);
-              _addBoxR(0.85 * sc, 6.8 * sc, 0.85 * sc, '#d1d5db', px + side * 2.1, 3.1 * sc, pz + 2.4, 0, 0, side * -0.24);
-              _addBoxR(0.85 * sc, 5.8 * sc, 0.85 * sc, '#f3f4f6', px - side * 1.4, 2.6 * sc, pz - 2.2, 0, 0, side * 0.18);
+              // Tesla lightning pylon on stepped plinth with insulator rings
+              _plinth(grp, sc * 1.85, sc * 0.9, '#1e293b', '#334155');
+              _put(grp, new THREE.CylinderGeometry(sc * 0.5, sc * 1.05, sc * 6.8, 8), '#1e1b4b', 0, sc * 4.2, 0);
+              _put(grp, new THREE.TorusGeometry(sc * 1.45, sc * 0.2, 6, 16), '#38bdf8', 0, sc * 5.4, 0, Math.PI / 2, 0, 0);
+              _put(grp, new THREE.TorusGeometry(sc * 1.1, sc * 0.18, 6, 16), '#60a5fa', 0, sc * 6.7, 0, Math.PI / 2, 0, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 0.92, 10, 8), '#facc15', 0, sc * 8.15, 0);
             } else if (v === 1) {
-              // Bubbling tar pit + warning rock
-              _addCyl(3.4 * sc, 3.7 * sc, 0.4, 10, '#0f172a', px, 0.22 * sc, pz);
-              _addSph(0.95 * sc, '#334155', px + 1.0 * sc, 0.65 * sc, pz);
-              _addOct(2.0 * sc, '#475569', px - 2.2 * sc, 1.4 * sc, pz + 1.4);
+              _crystalCluster(grp, sc, '#3b82f6', '#818cf8', '#1e293b');
             } else if (v === 2) {
-              // Prehistoric stone dolmen arch
-              _addBox(1.5 * sc, 5.4 * sc, 1.5 * sc, '#78716c', px - 2.0 * sc, 2.7 * sc, pz);
-              _addBox(1.5 * sc, 5.4 * sc, 1.5 * sc, '#78716c', px + 2.0 * sc, 2.7 * sc, pz);
-              _addBox(6.2 * sc, 1.3 * sc, 2.0 * sc, '#a8a29e', px, 5.9 * sc, pz);
+              _framedArch(grp, sc, '#334155', '#4f46e5', '#facc15');
             } else {
-              // Giant prehistoric fern palm
-              _addCyl(0.7 * sc, 1.0 * sc, 5.8 * sc, 6, '#57534e', px, 2.9 * sc, pz);
-              _addCone(3.4 * sc, 2.6 * sc, 6, '#15803d', px, 6.2 * sc, pz);
-              _addCone(2.6 * sc, 2.0 * sc, 6, '#16a34a', px, 7.6 * sc, pz);
+              // Prehistoric storm monolith with base & glowing core
+              _plinth(grp, sc * 2.0, sc * 0.85, '#334155', '#475569');
+              _put(grp, new THREE.BoxGeometry(sc * 1.8, sc * 5.8, sc * 1.4), '#1e293b', 0, sc * 3.7, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 2.05, sc * 0.5, sc * 1.65), '#38bdf8', 0, sc * 4.2, 0);
+              _put(grp, new THREE.OctahedronGeometry(sc * 0.85, 0), '#fde047', 0, sc * 7.4, 0);
             }
-          } else if (id === 'astral') {
+          } else if (id === 'temple') {
             if (v === 0) {
-              // Tesla lightning pylon
-              _addCyl(0.6 * sc, 1.3 * sc, 9.2 * sc, 6, '#1e1b4b', px, 4.6 * sc, pz, '#4338ca');
-              _addRing(2.2 * sc, 0.22 * sc, '#60a5fa', px, 6.5 * sc, pz);
-              _addSph(1.3 * sc, '#facc15', px, 9.8 * sc, pz, true);
+              // Fluted marble pillar with plinth, capital & golden brazier
+              _plinth(grp, sc * 1.9, sc * 0.95, '#cbd5e1', '#e2e8f0');
+              _put(grp, new THREE.CylinderGeometry(sc * 0.95, sc * 1.15, sc * 6.2, 10), '#f8fafc', 0, sc * 4.0, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 2.7, sc * 0.72, sc * 2.7), '#cbd5e1', 0, sc * 7.35, 0);
+              _put(grp, new THREE.OctahedronGeometry(sc * 0.95, 0), '#fbbf24', 0, sc * 8.65, 0);
             } else if (v === 1) {
-              // Floating rune rock island
-              _addOct(2.8 * sc, '#334155', px, 5.2 * sc, pz);
-              _addOct(1.2 * sc, '#38bdf8', px, 8.6 * sc, pz, '#0ea5e9');
+              // Stepped golden altar shrine with corner columns
+              _put(grp, new THREE.BoxGeometry(sc * 4.8, sc * 0.75, sc * 4.8), '#cbd5e1', 0, sc * 0.375, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 3.4, sc * 0.75, sc * 3.4), '#e2e8f0', 0, sc * 1.12, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.3, sc * 0.35, sc * 2.6, 8), '#f59e0b', -sc * 1.9, sc * 2.0, -sc * 1.9);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.3, sc * 0.35, sc * 2.6, 8), '#f59e0b', sc * 1.9, sc * 2.0, -sc * 1.9);
+              _put(grp, new THREE.SphereGeometry(sc * 1.1, 10, 8), '#fde047', 0, sc * 2.8, 0);
             } else if (v === 2) {
-              // Thunder altar gate
-              _addArch(3.0 * sc, 0.5 * sc, '#6366f1', px, 2.8 * sc, pz, ry, '#4f46e5');
-              _addBox(3.0 * sc, 1.2 * sc, 1.8 * sc, '#0f172a', px, 0.6 * sc, pz);
+              _framedArch(grp, sc, '#f8fafc', '#f59e0b', '#fde047');
             } else {
-              // Tall glowing storm crystal shard
-              _addCone(2.0 * sc, 10.2 * sc, 4, '#312e81', px, 5.1 * sc, pz, '#6366f1');
-              _addOct(1.0 * sc, '#fde047', px, 10.8 * sc, pz, '#eab308');
+              // Stepped golden obelisk
+              _plinth(grp, sc * 1.95, sc * 0.9, '#cbd5e1', '#d97706');
+              _put(grp, new THREE.BoxGeometry(sc * 1.75, sc * 6.4, sc * 1.75), '#f59e0b', 0, sc * 4.1, 0);
+              _put(grp, new THREE.ConeGeometry(sc * 1.45, sc * 2.2, 4), '#fef08a', 0, sc * 8.35, 0, 0, Math.PI / 4, 0);
             }
-          } else if (id === 'abyss') {
+          } else if (id === 'mystic') {
             if (v === 0) {
-              // Ringed cosmic planet
-              _addSph(2.5 * sc, '#8b5cf6', px, 7.2 * sc, pz, true);
-              _addRing(4.2 * sc, 0.35, '#f472b6', px, 7.2 * sc, pz, 1.15);
+              _layeredTree(grp, sc * 1.05, '#334155', '#047857', '#10b981', '#5eead4', '#fef08a');
             } else if (v === 1) {
-              // Glowing UFO saucer floating overhead
-              _addCyl(3.0 * sc, 3.6 * sc, 0.9 * sc, 12, '#64748b', px, 7.0 * sc, pz, '#334155');
-              _addSph(1.4 * sc, '#22d3ee', px, 7.7 * sc, pz, true);
-              _addCyl(0.9 * sc, 2.2 * sc, 6.2 * sc, 8, '#38bdf8', px, 3.4 * sc, pz, '#0ea5e9');
+              _crystalCluster(grp, sc, '#10b981', '#2dd4bf', '#334155');
             } else if (v === 2) {
-              // Starlight observatory dome
-              _addCyl(2.6 * sc, 2.9 * sc, 3.8 * sc, 10, '#1e1b4b', px, 1.9 * sc, pz);
-              _addSph(2.6 * sc, '#cbd5e1', px, 3.8 * sc, pz);
-              _addCyl(0.45 * sc, 0.55 * sc, 3.6 * sc, 6, '#facc15', px + 1.5 * sc, 5.4 * sc, pz);
+              _framedArch(grp, sc, '#0f766e', '#34d399', '#a7f3d0');
             } else {
-              // Floating asteroid cluster with neon dust
-              _addOct(2.1 * sc, '#475569', px, 5.2 * sc, pz);
-              _addOct(1.3 * sc, '#a855f7', px + 2.2 * sc, 7.6 * sc, pz, '#7e22ce');
-              _addOct(1.0 * sc, '#ec4899', px - 1.8 * sc, 3.4 * sc, pz, '#db2777');
+              // Mystic lantern plinth with glowing orb
+              _plinth(grp, sc * 1.65, sc * 0.9, '#334155', '#0f766e');
+              _put(grp, new THREE.CylinderGeometry(sc * 0.55, sc * 0.72, sc * 4.4, 8), '#1e293b', 0, sc * 3.1, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 1.05, 10, 8), '#5eead4', 0, sc * 6.0, 0);
+              _put(grp, new THREE.TorusGeometry(sc * 1.45, sc * 0.16, 6, 16), '#34d399', 0, sc * 6.0, 0, Math.PI / 2.6, 0, 0);
             }
-          } else if (id === 'cyber') {
+          } else if (id === 'cosmic') {
             if (v === 0) {
-              // Red Japanese Torii Gate!
-              _addCyl(0.55 * sc, 0.65 * sc, 7.4 * sc, 8, '#dc2626', px - 2.6 * sc, 3.7 * sc, pz);
-              _addCyl(0.55 * sc, 0.65 * sc, 7.4 * sc, 8, '#dc2626', px + 2.6 * sc, 3.7 * sc, pz);
-              _addBox(7.2 * sc, 0.9 * sc, 1.1 * sc, '#b91c1c', px, 7.3 * sc, pz);
-              _addBox(5.8 * sc, 0.6 * sc, 0.7 * sc, '#0f172a', px, 5.8 * sc, pz);
+              // Starlight observatory dome with brass telescope
+              _plinth(grp, sc * 2.45, sc * 0.65, '#334155', '#475569');
+              _put(grp, new THREE.CylinderGeometry(sc * 2.15, sc * 2.35, sc * 3.1, 12), '#1e1b4b', 0, sc * 2.2, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 2.15, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.54), '#cbd5e1', 0, sc * 3.75, 0);
+              _put(grp, new THREE.CylinderGeometry(sc * 0.36, sc * 0.45, sc * 2.9, 8), '#facc15', sc * 1.2, sc * 5.0, sc * 0.3, 0, 0, -0.55);
             } else if (v === 1) {
-              // Glowing stone pagoda lantern tower
-              _addBox(2.2 * sc, 1.6 * sc, 2.2 * sc, '#64748b', px, 0.8 * sc, pz);
-              _addBox(1.5 * sc, 2.8 * sc, 1.5 * sc, '#94a3b8', px, 3.0 * sc, pz);
-              _addBox(1.7 * sc, 1.6 * sc, 1.7 * sc, '#fef08a', px, 5.2 * sc, pz, 0, '#facc15');
-              _addCone(2.6 * sc, 1.8 * sc, 4, '#334155', px, 6.8 * sc, pz);
+              // Grounded astrolabe ringed planet monument
+              _plinth(grp, sc * 1.9, sc * 0.85, '#1e293b', '#4f46e5');
+              _put(grp, new THREE.CylinderGeometry(sc * 0.38, sc * 0.52, sc * 3.2, 8), '#475569', 0, sc * 2.4, 0);
+              _put(grp, new THREE.SphereGeometry(sc * 1.65, 12, 10), '#7c3aed', 0, sc * 5.2, 0);
+              _put(grp, new THREE.TorusGeometry(sc * 2.75, sc * 0.24, 6, 18), '#f472b6', 0, sc * 5.2, 0, 1.15, 0, 0.25);
             } else if (v === 2) {
-              // Tea pavilion gazebo
-              _addBox(4.0 * sc, 0.45 * sc, 4.0 * sc, '#78350f', px, 0.35 * sc, pz);
-              _addCyl(0.3 * sc, 0.3 * sc, 4.2 * sc, 6, '#991b1b', px - 1.6 * sc, 2.4 * sc, pz - 1.6 * sc);
-              _addCyl(0.3 * sc, 0.3 * sc, 4.2 * sc, 6, '#991b1b', px + 1.6 * sc, 2.4 * sc, pz - 1.6 * sc);
-              _addCyl(0.3 * sc, 0.3 * sc, 4.2 * sc, 6, '#991b1b', px - 1.6 * sc, 2.4 * sc, pz + 1.6 * sc);
-              _addCyl(0.3 * sc, 0.3 * sc, 4.2 * sc, 6, '#991b1b', px + 1.6 * sc, 2.4 * sc, pz + 1.6 * sc);
-              _addCone(3.8 * sc, 2.2 * sc, 4, '#f472b6', px, 5.5 * sc, pz);
+              _crystalCluster(grp, sc, '#a855f7', '#22d3ee', '#1e1b4b');
             } else {
-              // Cherry blossom tree
-              _addCyl(0.6 * sc, 0.85 * sc, 5.2 * sc, 6, '#57534e', px, 2.6 * sc, pz);
-              _addSph(3.0 * sc, '#f472b6', px, 6.2 * sc, pz);
-              _addSph(2.0 * sc, '#fbcfe8', px + 1.4, 7.1 * sc, pz);
+              _framedArch(grp, sc, '#312e81', '#818cf8', '#f472b6');
             }
-          } else if (id === 'nova') {
-            if (v === 0) {
-              // Marble column + golden flame brazier
-              _addCyl(1.4 * sc, 1.6 * sc, 10.0 * sc, 8, '#e2e8f0', px, 5.0 * sc, pz);
-              _addBox(3.6 * sc, 1.0 * sc, 3.6 * sc, '#cbd5e1', px, 10.2 * sc, pz);
-              _addOct(1.4 * sc, '#facc15', px, 12.0 * sc, pz, '#f59e0b');
-            } else if (v === 1) {
-              // Stepped golden altar shrine
-              _addBox(5.2 * sc, 1.2 * sc, 5.2 * sc, '#cbd5e1', px, 0.6 * sc, pz);
-              _addBox(3.6 * sc, 1.2 * sc, 3.6 * sc, '#e2e8f0', px, 1.8 * sc, pz);
-              _addSph(1.4 * sc, '#fef08a', px, 3.8 * sc, pz, true);
-            } else if (v === 2) {
-              // Grand titan arch gate
-              _addArch(3.4 * sc, 0.7 * sc, '#f8fafc', px, 3.2 * sc, pz, ry);
-              _addRing(1.6 * sc, 0.25 * sc, '#facc15', px, 4.6 * sc, pz);
-            } else {
-              // Golden sun obelisk
-              _addBox(2.4 * sc, 10.0 * sc, 2.4 * sc, '#f59e0b', px, 5.0 * sc, pz, 0, '#d97706');
-              _addCone(2.0 * sc, 3.0 * sc, 4, '#fef08a', px, 11.4 * sc, pz, '#facc15');
-            }
-          } else if (id === 'shadow') {
-            if (v === 0) {
-              _addArch(3.0 * sc, 0.65 * sc, '#0f172a', px, 2.8 * sc, pz, ry, '#581c87');
-              _addOct(1.1 * sc, '#c084fc', px, 6.2 * sc, pz, '#9333ea');
-            } else if (v === 1) {
-              _addOct(2.6 * sc, '#7e22ce', px, 2.2 * sc, pz, '#a855f7');
-              _addOct(1.8 * sc, '#c084fc', px + 1.8 * sc, 1.6 * sc, pz + 1.2, '#9333ea');
-            } else if (v === 2) {
-              _addBox(1.8 * sc, 6.2 * sc, 1.8 * sc, '#1e293b', px, 3.1 * sc, pz);
-              _addSph(1.0 * sc, '#e879f9', px, 6.8 * sc, pz, true);
-            } else {
-              _addCone(3.4 * sc, 11.5 * sc, 4, '#0f172a', px, 5.75 * sc, pz);
-            }
-          } else if (id === 'glacier') {
-            if (v === 0) {
-              _addArch(3.2 * sc, 0.6 * sc, '#7dd3fc', px, 2.8 * sc, pz, ry, '#0284c7');
-            } else if (v === 1) {
-              _addOct(3.4 * sc, '#38bdf8', px, 4.0 * sc, pz, '#0284c7');
-              _addCone(1.8 * sc, 8.8 * sc, 6, '#bae6fd', px + 2.0, 4.4 * sc, pz, '#0ea5e9');
-            } else if (v === 2) {
-              _addBox(4.0 * sc, 1.5 * sc, 2.8 * sc, '#e0f2fe', px, 0.75 * sc, pz);
-              _addBox(3.8 * sc, 5.2 * sc, 0.9 * sc, '#7dd3fc', px, 3.4 * sc, pz - 1.0 * sc, 0, '#38bdf8');
-            } else {
-              _addCone(1.4 * sc, 6.5 * sc, 5, '#0ea5e9', px - 1.8, 3.25 * sc, pz, '#0284c7');
-              _addCone(1.4 * sc, 6.5 * sc, 5, '#38bdf8', px + 1.8, 3.25 * sc, pz, '#0ea5e9');
-              _addSph(1.2 * sc, '#f0f9ff', px, 6.2 * sc, pz, true);
-            }
-          } else if (id === 'dragon_peak') {
-            if (v === 0) {
-              _addCone(2.6 * sc, 10.5 * sc, 5, '#450a0a', px, 5.25 * sc, pz, '#dc2626');
-              _addSph(1.4 * sc, '#f97316', px, 11.0 * sc, pz, true);
-            } else if (v === 1) {
-              _addCyl(2.2 * sc, 1.4 * sc, 2.6 * sc, 8, '#1c1917', px, 1.3 * sc, pz);
-              _addSph(1.6 * sc, '#fb923c', px, 3.1 * sc, pz, true);
-            } else if (v === 2) {
-              _addArch(3.2 * sc, 0.7 * sc, '#7f1d1d', px, 3.0 * sc, pz, ry, '#b91c1c');
-              _addOct(1.2 * sc, '#fde047', px, 2.0 * sc, pz, '#f59e0b');
-            } else {
-              _addBox(2.4 * sc, 6.2 * sc, 2.4 * sc, '#292524', px, 3.1 * sc, pz);
-              _addCone(1.6 * sc, 3.2 * sc, 4, '#ef4444', px, 7.8 * sc, pz, '#f97316');
-            }
-          } else if (id === 'infinity') {
-            if (v === 0) {
-              _addRing(4.0 * sc, 0.42, '#a855f7', px, 6.2 * sc, pz, 0.15);
-              _addRing(2.6 * sc, 0.28, '#22d3ee', px, 6.2 * sc, pz, Math.PI / 2);
-              _addOct(1.3 * sc, '#f472b6', px, 6.2 * sc, pz, '#db2777');
-            } else if (v === 1) {
-              _addBoxR(2.8 * sc, 2.8 * sc, 2.8 * sc, '#6366f1', px, 5.4 * sc, pz, 0.6, 0.7, 0.3, '#4f46e5');
-              _addBoxR(1.8 * sc, 1.8 * sc, 1.8 * sc, '#22d3ee', px + 2.2, 7.8 * sc, pz, 0.2, 0.5, 0.8, '#06b6d4');
-            } else if (v === 2) {
-              _addCyl(0.7 * sc, 1.2 * sc, 11.0 * sc, 8, '#e879f9', px, 5.5 * sc, pz, '#c026d3');
-            } else {
-              _addOct(2.8 * sc, '#1e1b4b', px, 3.5 * sc, pz);
-              _addSph(1.5 * sc, '#67e8f9', px, 7.2 * sc, pz, true);
-            }
-          } else if (id === 'neon_lab') {
-            if (v === 0) {
-              _addBox(2.4 * sc, 9.6 * sc, 2.4 * sc, '#0f172a', px, 4.8 * sc, pz, 0, '#06b6d4');
-              _addBox(3.4 * sc, 0.55, 3.4 * sc, '#22d3ee', px, 9.8 * sc, pz, 0, '#22d3ee');
-            } else if (v === 1) {
-              _addArch(3.2 * sc, 0.55 * sc, '#ec4899', px, 3.0 * sc, pz, ry, '#db2777');
-            } else if (v === 2) {
-              _addCyl(1.4 * sc, 1.4 * sc, 5.6 * sc, 10, '#22d3ee', px, 3.2 * sc, pz, '#06b6d4');
-              _addCyl(1.7 * sc, 1.7 * sc, 0.7 * sc, 10, '#334155', px, 0.35 * sc, pz);
-              _addCyl(1.7 * sc, 1.7 * sc, 0.7 * sc, 10, '#334155', px, 6.2 * sc, pz);
-            } else {
-              _addBox(3.6 * sc, 3.2 * sc, 1.4 * sc, '#1e293b', px, 2.6 * sc, pz);
-              _addBox(3.0 * sc, 2.2 * sc, 0.3, '#f472b6', px, 2.8 * sc, pz + 0.75 * sc, 0, '#ec4899');
-            }
-          } else if (id === 'celestial') {
-            if (v === 0) {
-              _addArch(3.2 * sc, 0.55 * sc, '#fefce8', px, 3.0 * sc, pz, ry);
-              _addSph(1.3 * sc, '#fde047', px, 6.6 * sc, pz, true);
-            } else if (v === 1) {
-              _addSph(2.2 * sc, '#fde047', px, 8.8 * sc, pz, true);
-              _addRing(3.4 * sc, 0.25, '#facc15', px, 8.8 * sc, pz, 0.5);
-            } else if (v === 2) {
-              _addCyl(2.8 * sc, 2.0 * sc, 1.4 * sc, 10, '#f8fafc', px, 0.7 * sc, pz);
-              _addCyl(2.2 * sc, 2.2 * sc, 0.3, 10, '#38bdf8', px, 1.4 * sc, pz, '#0ea5e9');
-            } else {
-              _addCyl(1.0 * sc, 1.2 * sc, 8.8 * sc, 8, '#fefce8', px, 4.4 * sc, pz);
-              _addBox(5.4 * sc, 0.8 * sc, 1.2 * sc, '#facc15', px, 7.6 * sc, pz, 0.12, '#eab308');
-            }
-          } else if (id === 'solar_core') {
-            if (v === 0) {
-              _addRing(3.6 * sc, 0.55, '#f97316', px, 5.4 * sc, pz, 0.1);
-              _addSph(1.6 * sc, '#fef08a', px, 5.4 * sc, pz, true);
-            } else if (v === 1) {
-              _addCone(2.8 * sc, 11.2 * sc, 5, '#ea580c', px, 5.6 * sc, pz, '#f59e0b');
-            } else if (v === 2) {
-              _addOct(3.0 * sc, '#facc15', px, 4.2 * sc, pz, '#f59e0b');
-            } else {
-              _addBox(2.4 * sc, 7.8 * sc, 2.4 * sc, '#9a3412', px, 3.9 * sc, pz, 0, '#ea580c');
-              _addSph(1.8 * sc, '#fde047', px, 8.8 * sc, pz, true);
-            }
-          } else if (id === 'emerald_rift') {
-            if (v === 0) { _addOct(3.4 * sc, '#10b981', px, 4.0 * sc, pz, '#059669'); _addRing(4.0 * sc, 0.25, '#6ee7b7', px, 4.0 * sc, pz); }
-            else if (v === 1) { _addArch(3.4 * sc, 0.65 * sc, '#065f46', px, 3.2 * sc, pz, ry, '#10b981'); }
-            else if (v === 2) { _addCyl(1.4 * sc, 1.8 * sc, 8.6 * sc, 6, '#047857', px, 4.3 * sc, pz, '#059669'); _addSph(1.5 * sc, '#a7f3d0', px, 9.2 * sc, pz, true); }
-            else { _addCone(3.0 * sc, 9.5 * sc, 5, '#064e3b', px, 4.75 * sc, pz); }
-          } else if (id === 'crimson_dunes') {
-            if (v === 0) { _addCone(4.8 * sc, 8.5 * sc, 4, '#991b1b', px, 4.25 * sc, pz, '#dc2626'); }
-            else if (v === 1) { _addArch(3.2 * sc, 0.65 * sc, '#b91c1c', px, 3.0 * sc, pz, ry); }
-            else if (v === 2) { _addBox(2.4 * sc, 7.2 * sc, 2.4 * sc, '#7f1d1d', px, 3.6 * sc, pz); _addOct(1.4 * sc, '#f97316', px, 8.2 * sc, pz, '#ea580c'); }
-            else { _addCyl(3.0 * sc, 3.2 * sc, 0.4, 9, '#f97316', px, 0.22 * sc, pz, '#ea580c'); }
-          } else if (id === 'thunder_citadel') {
-            if (v === 0) { _addBox(2.8 * sc, 11.0 * sc, 2.8 * sc, '#172554', px, 5.5 * sc, pz, 0, '#1d4ed8'); _addSph(1.6 * sc, '#fde047', px, 11.6 * sc, pz, true); }
-            else if (v === 1) { _addRing(3.4 * sc, 0.35, '#38bdf8', px, 6.2 * sc, pz, 0.2); _addOct(1.6 * sc, '#fde047', px, 6.2 * sc, pz, '#facc15'); }
-            else if (v === 2) { _addArch(3.5 * sc, 0.6 * sc, '#3b82f6', px, 3.2 * sc, pz, ry, '#2563eb'); }
-            else { _addCyl(0.8 * sc, 1.4 * sc, 9.6 * sc, 8, '#1e3a8a', px, 4.8 * sc, pz, '#3b82f6'); }
-          } else if (id === 'aurora_tundra') {
-            if (v === 0) { _addArch(4.0 * sc, 0.45 * sc, '#2dd4bf', px, 3.8 * sc, pz, ry, '#14b8a6'); _addArch(2.8 * sc, 0.35 * sc, '#c084fc', px, 3.0 * sc, pz, ry, '#a855f7'); }
-            else if (v === 1) { _addOct(3.2 * sc, '#5eead4', px, 4.0 * sc, pz, '#14b8a6'); }
-            else if (v === 2) { _addCone(2.6 * sc, 9.8 * sc, 6, '#e0f2fe', px, 4.9 * sc, pz, '#2dd4bf'); }
-            else { _addSph(2.0 * sc, '#c084fc', px, 7.2 * sc, pz, true); _addRing(3.2 * sc, 0.22, '#2dd4bf', px, 7.2 * sc, pz); }
-          } else if (id === 'obsidian_forge') {
-            if (v === 0) { _addBox(3.6 * sc, 1.6 * sc, 2.0 * sc, '#18181b', px, 1.2 * sc, pz); _addCyl(2.4 * sc, 2.6 * sc, 0.4, 8, '#f97316', px + 2.8 * sc, 0.25, pz, '#ea580c'); }
-            else if (v === 1) { _addCyl(2.6 * sc, 4.2 * sc, 5.8 * sc, 8, '#09090b', px, 2.9 * sc, pz, '#7c2d12'); _addSph(1.6 * sc, '#fb923c', px, 6.4 * sc, pz, true); }
-            else if (v === 2) { _addArch(3.6 * sc, 0.75 * sc, '#27272a', px, 3.4 * sc, pz, ry, '#ea580c'); }
-            else { _addBox(2.2 * sc, 10.2 * sc, 2.2 * sc, '#18181b', px, 5.1 * sc, pz, 0, '#f97316'); }
-          } else if (id === 'starlight_reef') {
-            if (v === 0) { _addSph(2.6 * sc, '#38bdf8', px, 6.8 * sc, pz, true); _addRing(4.0 * sc, 0.28, '#f472b6', px, 6.8 * sc, pz, 0.8); }
-            else if (v === 1) { _addArch(3.4 * sc, 0.55 * sc, '#0ea5e9', px, 3.2 * sc, pz, ry, '#38bdf8'); _addSph(1.0 * sc, '#f472b6', px, 6.8 * sc, pz, true); }
-            else if (v === 2) { _addCyl(1.1 * sc, 1.8 * sc, 8.8 * sc, 7, '#0369a1', px, 4.4 * sc, pz, '#0284c7'); }
-            else { _addOct(2.4 * sc, '#f472b6', px, 3.8 * sc, pz, '#db2777'); }
-          } else if (id === 'void_sanctum') {
-            if (v === 0) { _addRing(4.2 * sc, 0.45, '#8b5cf6', px, 6.4 * sc, pz, 0.15); _addOct(1.8 * sc, '#f43f5e', px, 6.4 * sc, pz, '#e11d48'); }
-            else if (v === 1) { _addBox(2.6 * sc, 11.4 * sc, 2.6 * sc, '#1e1b4b', px, 5.7 * sc, pz, 0, '#7c3aed'); }
-            else if (v === 2) { _addArch(3.6 * sc, 0.7 * sc, '#4c1d95', px, 3.4 * sc, pz, ry, '#8b5cf6'); }
-            else { _addCone(2.8 * sc, 10.6 * sc, 4, '#2e1065', px, 5.3 * sc, pz, '#c084fc'); }
-          } else if (id === 'prisma_kingdom') {
-            if (v === 0) { _addOct(3.2 * sc, '#ec4899', px, 4.2 * sc, pz, '#db2777'); _addOct(2.2 * sc, '#22d3ee', px + 2.2 * sc, 2.8 * sc, pz, '#06b6d4'); }
-            else if (v === 1) { _addArch(3.6 * sc, 0.6 * sc, '#f472b6', px, 3.4 * sc, pz, ry, '#ec4899'); }
-            else if (v === 2) { _addBox(3.4 * sc, 9.2 * sc, 3.4 * sc, '#f8fafc', px, 4.6 * sc, pz); _addCone(3.0 * sc, 3.4 * sc, 4, '#22d3ee', px, 10.9 * sc, pz, '#06b6d4'); }
-            else { _addRing(3.4 * sc, 0.3, '#facc15', px, 6.8 * sc, pz, 0.6); _addSph(1.6 * sc, '#ec4899', px, 6.8 * sc, pz, true); }
-          } else if (id === 'astral_crown') {
-            if (v === 0) { _addCyl(1.2 * sc, 1.6 * sc, 11.4 * sc, 8, '#fef08a', px, 5.7 * sc, pz, '#f59e0b'); _addRing(3.2 * sc, 0.3, '#818cf8', px, 11.8 * sc, pz); }
-            else if (v === 1) { _addArch(4.0 * sc, 0.65 * sc, '#fbbf24', px, 3.8 * sc, pz, ry, '#f59e0b'); }
-            else if (v === 2) { _addOct(3.0 * sc, '#818cf8', px, 5.0 * sc, pz, '#6366f1'); }
-            else { _addSph(2.4 * sc, '#fde047', px, 9.2 * sc, pz, true); }
-          } else if (id === 'eternal_apex') {
-            if (v === 0) { _addBox(3.0 * sc, 14.5 * sc, 3.0 * sc, '#09090b', px, 7.25 * sc, pz, 0, '#f43f5e'); _addRing(4.2 * sc, 0.35, '#fef08a', px, 15.0 * sc, pz); }
-            else if (v === 1) { _addArch(4.2 * sc, 0.75 * sc, '#fef08a', px, 4.0 * sc, pz, ry, '#facc15'); _addOct(2.0 * sc, '#f43f5e', px, 4.5 * sc, pz, '#e11d48'); }
-            else if (v === 2) { _addRing(4.0 * sc, 0.4, '#2dd4bf', px, 7.8 * sc, pz, 0.25); _addRing(2.8 * sc, 0.3, '#f472b6', px, 7.8 * sc, pz, Math.PI / 2); }
-            else { _addCone(3.4 * sc, 13.0 * sc, 6, '#18181b', px, 6.5 * sc, pz, '#fef08a'); }
           } else {
-            // Omega Horizon
+            // void_monument
             if (v === 0) {
-              _addBox(2.6 * sc, 13.0 * sc, 2.6 * sc, '#18181b', px, 6.5 * sc, pz, 0, '#f472b6');
-              _addRing(3.4 * sc, 0.3, '#facc15', px, 13.6 * sc, pz);
+              _plinth(grp, sc * 2.1, sc * 1.0, '#18181b', '#3f3f46');
+              _put(grp, new THREE.BoxGeometry(sc * 2.1, sc * 7.8, sc * 2.1), '#09090b', 0, sc * 4.8, 0);
+              _put(grp, new THREE.BoxGeometry(sc * 2.45, sc * 0.45, sc * 2.45), '#f43f5e', 0, sc * 5.8, 0);
+              _put(grp, new THREE.TorusGeometry(sc * 2.4, sc * 0.24, 6, 18), '#fef08a', 0, sc * 9.5, 0, 0.35, 0, 0);
             } else if (v === 1) {
-              _addArch(3.8 * sc, 0.65 * sc, '#ec4899', px, 3.6 * sc, pz, ry, '#db2777');
-              _addOct(1.8 * sc, '#2dd4bf', px, 4.2 * sc, pz, '#14b8a6');
+              _framedArch(grp, sc, '#18181b', '#e11d48', '#fde047');
             } else if (v === 2) {
-              _addBox(4.8 * sc, 1.8 * sc, 3.2 * sc, '#18181b', px, 0.9 * sc, pz, 0, '#7e22ce');
-              _addBox(4.4 * sc, 6.4 * sc, 1.0 * sc, '#27272a', px, 4.2 * sc, pz - 1.1, 0, '#ec4899');
+              _crystalCluster(grp, sc, '#e11d48', '#a855f7', '#18181b');
             } else {
-              _addCyl(1.0 * sc, 1.5 * sc, 10.5 * sc, 8, '#0f172a', px, 5.25 * sc, pz, '#14b8a6');
-              _addRing(2.6 * sc, 0.25, '#facc15', px, 7.8 * sc, pz);
-              _addRing(2.0 * sc, 0.25, '#f472b6', px, 10.2 * sc, pz, 0.8);
+              // Stepped dark shrine with twin orbital rings
+              _plinth(grp, sc * 2.2, sc * 0.9, '#18181b', '#27272a');
+              _put(grp, new THREE.OctahedronGeometry(sc * 1.45, 0), '#f43f5e', 0, sc * 3.8, 0);
+              _put(grp, new THREE.TorusGeometry(sc * 2.45, sc * 0.2, 6, 18), '#2dd4bf', 0, sc * 3.8, 0, 0.5, 0, 0);
+              _put(grp, new THREE.TorusGeometry(sc * 2.0, sc * 0.16, 6, 18), '#fde047', 0, sc * 3.8, 0, Math.PI / 2, 0.4, 0);
             }
           }
         }
