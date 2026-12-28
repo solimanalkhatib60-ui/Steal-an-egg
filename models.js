@@ -1114,7 +1114,7 @@
     }
     if (mDef.name === 'Yeti') {
       var ytW = new THREE.MeshStandardMaterial({ color: '#e0f2fe', roughness: 0.75 });
-      var ytC = new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#38bdf8', emissiveIntensity: 0.45 });
+      var ytC = new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#38bdf8', emissiveIntensity: 0.0 });
       var ytBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.1, 2.2), ytW);
       ytBody.position.y = 2.85; ytBody.castShadow = true; body.add(ytBody);
       var ytHead = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.9, 1.9), ytW);
@@ -1463,7 +1463,7 @@
     var _sideRailGeo = null;
     C.ZONES.forEach(function (z, zIdx) {
       var st = biomeStyle[z.id] || null;
-      var floorCol = st ? st.floor : z.color;
+      var floorCol = z.color;
       var hillCol = st ? st.hill : z.color;
       var zLen = Math.abs(z.zMax - z.zMin);
       var zMid = (z.zMax + z.zMin) / 2;
@@ -1477,38 +1477,30 @@
       zFloor.receiveShadow = true;
       scene.add(zFloor);
 
-      // Sleek subtle glowing divider strip on the ground between biomes (zero Z-fighting, zero blocking!)
-      var divider = new THREE.Mesh(
-        _dividerGeo,
-        new THREE.MeshBasicMaterial({ color: z.accent || '#fef08a' })
+      // Natural clean biome edge — no glowing neon divider strip!
+
+      // Minimal slim biome marker post + clean floating sign on the far left edge (zero corner clutter!)
+      var postMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.6, 5.2, 0.6),
+        new THREE.MeshLambertMaterial({ color: z.accent || hillCol })
       );
-      divider.position.set(0, 0.03, z.zMax);
-      scene.add(divider);
-
-      // Clean low-profile side boundary pillars + sleek signpost on the LEFT edge only (wide open center lane!)
-      var pMat = new THREE.MeshLambertMaterial({ color: hillCol });
-      var pL = new THREE.Mesh(_edgePillarGeo, pMat);
-      pL.position.set(-W / 2 + 12, 3.75, z.zMax);
-      var pR = new THREE.Mesh(_edgePillarGeo, pMat);
-      pR.position.set(W / 2 - 12, 3.75, z.zMax);
-      scene.add(pL, pR);
-
-      // Crisp side biome sign (readable without blocking the running view!)
+      postMesh.position.set(-W / 2 + 10, 2.6, z.zMax);
+      scene.add(postMesh);
       var sideSign = new THREE.Mesh(
-        new THREE.BoxGeometry(14.5, 3.2, 0.4),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture((zIdx + 1) + '. ' + z.name.toUpperCase(), 'Egg Lv.' + z.eggLevelMin + '-' + z.eggLevelMax, z.color) })
+        new THREE.BoxGeometry(12.5, 2.8, 0.25),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture((zIdx + 1) + '. ' + z.name.toUpperCase(), 'Lv.' + z.eggLevelMin + '-' + z.eggLevelMax, z.color) })
       );
-      sideSign.position.set(-W / 2 + 24, 6.4, z.zMax);
+      sideSign.position.set(-W / 2 + 16.5, 5.6, z.zMax);
       scene.add(sideSign);
     });
 
     // Clean sleek side boundary curbs along the ENTIRE 15,000-unit corridor (no center road!)
     var _wallLen = 14725;
     var _wallMid = (205 - 14520) / 2;
-    var _wallMat = new THREE.MeshLambertMaterial({ color: '#1e293b' });
-    [-W / 2 + 1.5, W / 2 - 1.5].forEach(function (wx) {
-      var sideWall = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.2, _wallLen), _wallMat);
-      sideWall.position.set(wx, 1.1, _wallMid);
+    var _wallMat = new THREE.MeshLambertMaterial({ color: '#334155' });
+    [-W / 2 + 0.8, W / 2 - 0.8].forEach(function (wx) {
+      var sideWall = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, _wallLen), _wallMat);
+      sideWall.position.set(wx, 0.55, _wallMid);
       scene.add(sideWall);
     });
 
@@ -1594,7 +1586,7 @@
     var _addBox = function (w, h, d, col, x, y, z, rz, em) {
       var m = new THREE.Mesh(
         new THREE.BoxGeometry(w, h, d),
-        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.45 })
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.0 })
            : new THREE.MeshLambertMaterial({ color: col })
       );
       m.position.set(x, y, z);
@@ -1604,7 +1596,7 @@
     var _addCyl = function (rt, rb, h, seg, col, x, y, z, em) {
       var m = new THREE.Mesh(
         new THREE.CylinderGeometry(rt, rb, h, seg),
-        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.45 })
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.0 })
            : new THREE.MeshLambertMaterial({ color: col })
       );
       m.position.set(x, y, z);
@@ -1613,7 +1605,7 @@
     var _addCone = function (r, h, seg, col, x, y, z, em) {
       var m = new THREE.Mesh(
         new THREE.ConeGeometry(r, h, seg),
-        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.5 })
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.0 })
            : new THREE.MeshLambertMaterial({ color: col })
       );
       m.position.set(x, y, z);
@@ -1631,7 +1623,7 @@
     var _addOct = function (r, col, x, y, z, em) {
       var m = new THREE.Mesh(
         new THREE.OctahedronGeometry(r, 0),
-        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.65 })
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.0 })
            : new THREE.MeshLambertMaterial({ color: col })
       );
       m.position.set(x, y, z);
@@ -1651,7 +1643,7 @@
     var _addBoxR = function (w, h, d, col, x, y, z, rx, ry, rz, em) {
       var m = new THREE.Mesh(
         new THREE.BoxGeometry(w, h, d),
-        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.5 })
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.0 })
            : new THREE.MeshLambertMaterial({ color: col })
       );
       m.position.set(x, y, z);
@@ -1663,7 +1655,7 @@
     var _addArch = function (r, tube, col, x, y, z, ry, em) {
       var m = new THREE.Mesh(
         new THREE.TorusGeometry(r, tube, 6, 14, Math.PI),
-        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.45 })
+        em ? new THREE.MeshLambertMaterial({ color: col, emissive: em, emissiveIntensity: 0.0 })
            : new THREE.MeshLambertMaterial({ color: col })
       );
       m.position.set(x, y, z);
@@ -1672,14 +1664,29 @@
     };
 
     C.ZONES.forEach(function (bz, zIdx) {
-      var id = bz.id;
+      var _propThemeMap = {
+        forest: 'meadow', lake: 'starlight_reef', desert: 'coral', jungle: 'emerald_rift', snow: 'frost',
+        volcano: 'ember', abyss_ocean: 'starlight_reef', prehistoric: 'emerald_rift', stormlands: 'thunder_citadel',
+        cosmic: 'astral', cherry_blossom: 'prisma_kingdom', titan_temple: 'crimson_dunes', angels_demons: 'eternal_apex',
+        enchanted_forest: 'aurora_tundra', alien_planet: 'astral_crown', coral_cove: 'coral', bamboo_vale: 'meadow',
+        amber_canyon: 'crimson_dunes', frost_peaks: 'frost', magma_core: 'ember', sunken_ruins: 'starlight_reef',
+        dino_valley: 'emerald_rift', thunder_ridge: 'thunder_citadel', starlight_bay: 'astral', sakura_shrine: 'prisma_kingdom',
+        golden_ruins: 'coral', heaven_gate: 'sky', inferno_pit: 'ember', mystic_grove: 'aurora_tundra',
+        nebula_rift: 'void_sanctum', crystal_caves: 'frost', emerald_spire: 'emerald_rift', crimson_waste: 'crimson_dunes',
+        aurora_ice: 'aurora_tundra', obsidian_gate: 'obsidian_forge', plasma_zone: 'void_sanctum', sunfire_oasis: 'coral',
+        glacial_arch: 'frost', neon_grid: 'thunder_citadel', prism_garden: 'prisma_kingdom', shadow_realm: 'void_sanctum',
+        solar_flare: 'ember', void_edge: 'obsidian_forge', lunar_crown: 'sky', comet_trail: 'thunder_citadel',
+        astral_hall: 'astral', galaxy_core: 'astral_crown', omega_vault: 'aurora_tundra', divine_sanctum: 'astral_crown',
+        eternal_apex: 'eternal_apex'
+      };
+      var id = _propThemeMap[bz.id] || bz.id;
       var zSpan = Math.max(180, bz.zMax - bz.zMin);
       var countPerSide = 2;
       for (var pi = 0; pi < countPerSide; pi++) {
         for (var side = -1; side <= 1; side += 2) {
           var seed = zIdx * 137 + pi * 17 + (side > 0 ? 9 : 2);
-          var pz = bz.zMax - 28 - (pi / Math.max(1, countPerSide - 1)) * (zSpan - 56) + (seedRand(seed + 1) - 0.5) * 14;
-          var px = side * (82 + seedRand(seed) * 32);
+          var pz = bz.zMax - 22 - seedRand(seed + 1) * (zSpan - 44);
+          var px = side * (18 + seedRand(seed) * 96);
           var sc = 0.85 + seedRand(seed + 7) * 0.55;
           // Guarantee 4 distinct prop types rotating cleanly with side offset so neighbors never look identical
           var v = (pi + (side > 0 ? 2 : 0)) % 4;
@@ -2142,7 +2149,7 @@
 
     // 3. 72 Glowing Crystals & Spires marking the deep wild flanks
     var cCount = 120;
-    var crystals = new THREE.InstancedMesh(new THREE.OctahedronGeometry(2.6, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#38bdf8', emissiveIntensity: 0.45 }), cCount);
+    var crystals = new THREE.InstancedMesh(new THREE.OctahedronGeometry(2.6, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#38bdf8', emissiveIntensity: 0.0 }), cCount);
     for (var ci = 0; ci < cCount; ci++) {
       var cs = ci % 2 === 0 ? -1 : 1;
       var cz = 180 - (ci / cCount) * 2180;
@@ -2553,7 +2560,7 @@
     tmSign.position.set(0, 3.25, -1.8);
     var tmArch = new THREE.Mesh(
       new THREE.TorusGeometry(2.15, 0.16, 8, 22, Math.PI),
-      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.65 })
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.0 })
     );
     tmArch.position.set(0, 1.1, -0.5); tmArch.visible = false;
     var tmFinL = new THREE.Mesh(
@@ -2655,7 +2662,7 @@
     tmUpSignMesh.position.set(0, 3.0, 0);
     var tmUpPad = new THREE.Mesh(
       new THREE.CylinderGeometry(1.4, 1.55, 0.14, 18),
-      new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: '#0284c7', emissiveIntensity: 0.45 })
+      new THREE.MeshStandardMaterial({ color: '#22d3ee', emissive: '#0284c7', emissiveIntensity: 0.0 })
     );
     tmUpPad.position.set(0, 0.08, 1.1);
     tmUpGroup.add(tmUpPostL, tmUpPostR, tmUpFrame, tmUpSignMesh, tmUpPad);
@@ -2681,7 +2688,7 @@
     upSignMesh.position.set(0, 3.1, 0);
     var upPad = new THREE.Mesh(
       new THREE.CylinderGeometry(1.5, 1.65, 0.14, 18),
-      new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#d97706', emissiveIntensity: 0.45 })
+      new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#d97706', emissiveIntensity: 0.0 })
     );
     upPad.position.set(0, 0.08, 1.15);
     upGroup.add(upPostL, upPostR, upFrame, upSignMesh, upPad);
