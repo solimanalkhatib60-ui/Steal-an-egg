@@ -2552,14 +2552,19 @@
         }
       }
       if (isSleeping) {
-        var breath = 1 + Math.sin(tSec * 1.8 + mm.phase) * 0.04;
-        body.position.y = -0.45;
+        var breath = 1 + Math.sin(tSec * 1.45 + mm.phase) * 0.055;
+        // Truly lying flat on the ground fast asleep with calm breathing until you steal its egg!
+        body.position.y = 0.55;
         body.position.z = 0;
-        body.rotation.x = 0.25;
-        body.rotation.z = 0.28;
-        body.scale.set(1.04 * breath, 0.72 / breath, 1.04 * breath);
-        if (legL && legR) { legL.rotation.x = 0.7; legR.rotation.x = 0.7; }
-        if (armL && armR) { armL.rotation.x = 0.4; armR.rotation.x = 0.4; }
+        body.rotation.x = 0.12;
+        body.rotation.z = 1.46;
+        body.scale.set(1.0 * breath, 1.0 / Math.sqrt(breath), 1.0 * breath);
+        if (legL && legR) { legL.rotation.x = 0.35; legR.rotation.x = -0.25; }
+        if (armL && armR) { armL.rotation.x = 0.55; armR.rotation.x = -0.15; }
+        if (mm.zzzSprite) {
+          mm.zzzSprite.position.y = 3.2 + ((tSec * 0.75 + mm.phase) % 1.8);
+          mm.zzzSprite.position.x = Math.sin(tSec * 1.8 + mm.phase) * 0.35;
+        }
       } else if (isWaking) {
         body.position.y = 0.55 + Math.abs(Math.sin(tSec * 18)) * 0.35;
         body.position.z = 0.2;
@@ -2803,7 +2808,7 @@
       }
     }
 
-    drawMinimap();
+    if (!state._lastMmAt || nowMs - state._lastMmAt >= 180) { state._lastMmAt = nowMs; drawMinimap(); }
 
     // FPS Limit, Live FPS Counter & Auto-Adjust Quality
     var _gfx = state.gfx || loadGfxSettings();
