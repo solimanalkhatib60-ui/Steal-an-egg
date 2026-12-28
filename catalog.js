@@ -706,47 +706,47 @@
   const MONSTER_ROSTER = [
     // MEADOW VALLEY (Lv.1-16, slow beginner monsters)
     ['m_1',  'Chicken',      'meadow', 'ogre_brute',      1,  7.2,  14, 14, 9.5,  'chase',      '#4ade80', '#166534', '#fde047', 1.15],
-    ['m_2',  'Clover Snapper',    'meadow', 'crab_crusher',    4,  8.0,  15, 15, 10.0, 'chase',      '#84cc16', '#365314', '#fb923c', 1.1],
-    ['m_3',  'Meadow Stalker',    'meadow', 'raptor_stalker',  8,  8.8,  16, 16, 10.5, 'chase',      '#22c55e', '#14532d', '#fef08a', 1.08],
-    ['m_4',  'Mossback Hound',    'meadow', 'drake_hound',     12, 9.6,  17, 17, 11.0, 'accelerate', '#10b981', '#064e3b', '#facc15', 1.18],
-    ['m_5',  'Briar Viper',       'meadow', 'serpent_striker', 16, 10.5, 18, 17, 11.5, 'accelerate', '#65a30d', '#3f6212', '#fda4af', 1.2],
+    ['m_2',  'Snapping Turtle',    'meadow', 'crab_crusher',    4,  8.0,  15, 15, 10.0, 'chase',      '#84cc16', '#365314', '#fb923c', 1.1],
+    ['m_3',  'Velociraptor',    'meadow', 'raptor_stalker',  8,  8.8,  16, 16, 10.5, 'chase',      '#22c55e', '#14532d', '#fef08a', 1.08],
+    ['m_4',  'Timber Wolf',    'meadow', 'drake_hound',     12, 9.6,  17, 17, 11.0, 'accelerate', '#10b981', '#064e3b', '#facc15', 1.18],
+    ['m_5',  'King Cobra',       'meadow', 'serpent_striker', 16, 10.5, 18, 17, 11.5, 'accelerate', '#65a30d', '#3f6212', '#fda4af', 1.2],
 
     // CORAL COAST (Lv.17-33, faster coastal guardians)
     ['m_6',  'Swan',    'coral',  'crab_crusher',    18, 11.5, 19, 18, 12.0, 'chase',      '#22d3ee', '#0e7490', '#fb7185', 1.25],
-    ['m_7',  'Lagoon Ripjaw',     'coral',  'serpent_striker', 21, 12.4, 20, 19, 12.2, 'accelerate', '#06b6d4', '#164e63', '#f8fafc', 1.22],
+    ['m_7',  'Crocodile',     'coral',  'serpent_striker', 21, 12.4, 20, 19, 12.2, 'accelerate', '#06b6d4', '#164e63', '#f8fafc', 1.22],
     ['m_8',  'Scorpion',       'coral',  'raptor_stalker',  25, 13.2, 21, 19, 12.5, 'intercept',  '#0ea5e9', '#0c4a6e', '#fde047', 1.24],
-    ['m_9',  'Coral Bruiser',     'coral',  'ogre_brute',      29, 14.0, 21, 21, 13.2, 'accelerate', '#fb7185', '#9f1239', '#67e8f9', 1.32],
+    ['m_9',  'Giant Crab',     'coral',  'ogre_brute',      29, 14.0, 21, 21, 13.2, 'accelerate', '#fb7185', '#9f1239', '#67e8f9', 1.32],
     ['m_10', 'Tiger',        'coral',  'drake_hound',     33, 14.8, 22, 20, 13.0, 'intercept',  '#38bdf8', '#1e3a8a', '#f472b6', 1.3],
 
     // EMBER PEAKS (Lv.34-50, aggressive volcanic hunters)
     ['m_11', 'Yeti',     'ember',  'ogre_brute',      35, 15.8, 22, 22, 13.8, 'accelerate', '#f97316', '#7c2d12', '#fef08a', 1.4],
-    ['m_12', 'Magma Hound',       'ember',  'drake_hound',     39, 16.8, 23, 22, 14.0, 'intercept',  '#ef4444', '#7f1d1d', '#fde047', 1.36],
-    ['m_13', 'Obsidian Raptor',   'ember',  'raptor_stalker',  42, 17.6, 24, 21, 14.2, 'intercept',  '#44403c', '#dc2626', '#fbbf24', 1.35],
+    ['m_12', 'Dire Wolf',       'ember',  'drake_hound',     39, 16.8, 23, 22, 14.0, 'intercept',  '#ef4444', '#7f1d1d', '#fde047', 1.36],
+    ['m_13', 'Raptor Alpha',   'ember',  'raptor_stalker',  42, 17.6, 24, 21, 14.2, 'intercept',  '#44403c', '#dc2626', '#fbbf24', 1.35],
     ['m_14', 'Cerberus',      'ember',  'gargoyle_hunter', 46, 18.5, 25, 23, 14.8, 'intercept',  '#57534e', '#9a3412', '#facc15', 1.44],
-    ['m_15', 'Pyre Leviathan',    'ember',  'serpent_striker', 50, 19.5, 25, 24, 15.0, 'intercept',  '#dc2626', '#450a0a', '#fb923c', 1.5],
+    ['m_15', 'Sea Serpent',    'ember',  'serpent_striker', 50, 19.5, 25, 24, 15.0, 'intercept',  '#dc2626', '#450a0a', '#fb923c', 1.5],
 
     // FROST CITADEL (Lv.51-67, giant cold-blooded interceptors)
     ['m_16', 'Beluga Whale',      'frost',  'yeti_smasher',    52, 20.5, 25, 25, 15.5, 'accelerate', '#e0f2fe', '#0284c7', '#38bdf8', 1.52],
-    ['m_17', 'Rime Fang',         'frost',  'drake_hound',     55, 21.4, 26, 24, 15.4, 'intercept',  '#7dd3fc', '#075985', '#f0f9ff', 1.46],
-    ['m_18', 'Icicle Claw',       'frost',  'crab_crusher',    59, 22.2, 26, 26, 16.0, 'accelerate', '#bae6fd', '#1e3a8a', '#67e8f9', 1.48],
-    ['m_19', 'Blizzard Stalker',  'frost',  'raptor_stalker',  63, 23.0, 27, 24, 15.8, 'intercept',  '#38bdf8', '#0f172a', '#e0f2fe', 1.44],
+    ['m_17', 'Sabertooth',         'frost',  'drake_hound',     55, 21.4, 26, 24, 15.4, 'intercept',  '#7dd3fc', '#075985', '#f0f9ff', 1.46],
+    ['m_18', 'Arctic Crab',       'frost',  'crab_crusher',    59, 22.2, 26, 26, 16.0, 'accelerate', '#bae6fd', '#1e3a8a', '#67e8f9', 1.48],
+    ['m_19', 'Spinosaurus',  'frost',  'raptor_stalker',  63, 23.0, 27, 24, 15.8, 'intercept',  '#38bdf8', '#0f172a', '#e0f2fe', 1.44],
     ['m_20', 'T-Rex',    'frost',  'gargoyle_hunter', 67, 23.8, 27, 26, 16.2, 'intercept',  '#a5f3fc', '#1e40af', '#ffffff', 1.56],
 
     // SKY SANCTUM (Lv.68-84, elite winged & armored titans)
     ['m_21', 'Tempest Bull',    'sky',    'gargoyle_hunter', 69, 24.8, 28, 26, 16.5, 'intercept',  '#c084fc', '#4c1d95', '#fde68a', 1.58],
-    ['m_22', 'Storm Yeti',        'sky',    'yeti_smasher',    72, 25.6, 28, 27, 16.8, 'intercept',  '#818cf8', '#312e81', '#38bdf8', 1.62],
-    ['m_23', 'Aether Serpent',    'sky',    'serpent_striker', 76, 26.5, 29, 26, 17.0, 'intercept',  '#a855f7', '#1e1b4b', '#f472b6', 1.6],
-    ['m_24', 'Cosmic Skeleton Boss',     'sky',    'drake_hound',     80, 27.4, 29, 27, 17.2, 'intercept',  '#fbbf24', '#78350f', '#fef9c3', 1.6],
+    ['m_22', 'Polar Bear',        'sky',    'yeti_smasher',    72, 25.6, 28, 27, 16.8, 'intercept',  '#818cf8', '#312e81', '#38bdf8', 1.62],
+    ['m_23', 'Golden Dragon',    'sky',    'serpent_striker', 76, 26.5, 29, 26, 17.0, 'intercept',  '#a855f7', '#1e1b4b', '#f472b6', 1.6],
+    ['m_24', 'Anubis Jackal',     'sky',    'drake_hound',     80, 27.4, 29, 27, 17.2, 'intercept',  '#fbbf24', '#78350f', '#fef9c3', 1.6],
     ['m_25', 'Oni Tiger',    'sky',    'astral_titan',    84, 28.4, 30, 28, 17.5, 'intercept',  '#e879f9', '#3b0764', '#fef08a', 1.72],
 
     // ASTRAL RIFT (Lv.85-100+, supreme cosmic apex guardians)
-    ['m_26', 'Void Pincer',       'astral', 'crab_crusher',    86, 29.4, 30, 28, 17.6, 'intercept',  '#14b8a6', '#0f172a', '#f43f5e', 1.66],
-    ['m_27', 'Eclipse Raptor',    'astral', 'raptor_stalker',  89, 30.4, 30, 27, 17.8, 'intercept',  '#1e1b4b', '#2dd4bf', '#ec4899', 1.62],
-    ['m_28', 'Nebula Yeti',       'astral', 'yeti_smasher',    92, 31.5, 31, 29, 18.0, 'intercept',  '#4f46e5', '#0f172a', '#99f6e4', 1.7],
+    ['m_26', 'Megalodon',       'astral', 'crab_crusher',    86, 29.4, 30, 28, 17.6, 'intercept',  '#14b8a6', '#0f172a', '#f43f5e', 1.66],
+    ['m_27', 'Phoenix',    'astral', 'raptor_stalker',  89, 30.4, 30, 27, 17.8, 'intercept',  '#1e1b4b', '#2dd4bf', '#ec4899', 1.62],
+    ['m_28', 'Silverback Yeti',       'astral', 'yeti_smasher',    92, 31.5, 31, 29, 18.0, 'intercept',  '#4f46e5', '#0f172a', '#99f6e4', 1.7],
     ['m_29', 'Gorilla King', 'astral', 'gargoyle_hunter', 95, 32.6, 31, 29, 18.2, 'intercept',  '#0ea5e9', '#1e1b4b', '#fde047', 1.74],
-    ['m_30', 'Paradox Viper',     'astral', 'serpent_striker', 97, 33.8, 31, 28, 18.4, 'intercept',  '#2dd4bf', '#881337', '#fef08a', 1.76],
-    ['m_31', 'Genesis Dread',     'astral', 'astral_titan',    99, 35.0, 32, 30, 18.8, 'intercept',  '#0f172a', '#2dd4bf', '#fde047', 1.85],
-    ['m_32', 'Omega Sovereign',   'astral', 'astral_titan',   100, 36.2, 32, 31, 19.0, 'intercept',  '#134e4a', '#f472b6', '#fef08a', 1.92],
+    ['m_30', 'Hydra',     'astral', 'serpent_striker', 97, 33.8, 31, 28, 18.4, 'intercept',  '#2dd4bf', '#881337', '#fef08a', 1.76],
+    ['m_31', 'Emperor Dragon',     'astral', 'astral_titan',    99, 35.0, 32, 30, 18.8, 'intercept',  '#0f172a', '#2dd4bf', '#fde047', 1.85],
+    ['m_32', 'Celestial Lion',   'astral', 'astral_titan',   100, 36.2, 32, 31, 19.0, 'intercept',  '#134e4a', '#f472b6', '#fef08a', 1.92],
   ];
 
   const MONSTERS = MONSTER_ROSTER.map(function (r, idx) {
