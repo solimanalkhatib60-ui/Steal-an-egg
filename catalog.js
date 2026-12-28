@@ -153,12 +153,22 @@
     return map[zoneId] || 1;
   }
 
-  // All 50 biomes keep their exact non-overlapping zMin/zMax bounds directly from ZONES (205 down to -14520).
+  // Tag all 50 biomes into 2 Worlds (25 biomes each) for weak-device performance & clear progression!
+  const WORLD2_BORDER_Z = ZONES[24] ? ZONES[24].zMin : -7158;
+  const WORLD_LEVELS = [
+    { id: 1, name: 'World 1', biomes: '1–25', zMax: 205, zMin: WORLD2_BORDER_Z, unlockDisplaySpeed: 0, maxMonsterDisplaySpeed: 5e14 },
+    { id: 2, name: 'World 2', biomes: '26–50', zMax: WORLD2_BORDER_Z, zMin: -14520, unlockDisplaySpeed: 5e14, maxMonsterDisplaySpeed: 1e22 },
+  ];
+  ZONES.forEach(function (z, idx) {
+    z.world = idx < 25 ? 1 : 2;
+  });
 
     // Clean readable number formatter (never cluttered digits)
   function formatCompact(n) {
     var num = Number(n) || 0;
     var abs = Math.abs(num);
+    if (abs >= 1e21) return (num / 1e21).toFixed(2).replace(/\.00$/, '') + 'Sx';
+    if (abs >= 1e18) return (num / 1e18).toFixed(2).replace(/\.00$/, '') + 'Qi';
     if (abs >= 1e15) return (num / 1e15).toFixed(2).replace(/\.00$/, '') + 'Qa';
     if (abs >= 1e12) return (num / 1e12).toFixed(2).replace(/\.00$/, '') + 'T';
     if (abs >= 1e9) return (num / 1e9).toFixed(2).replace(/\.00$/, '') + 'B';
@@ -703,60 +713,88 @@
     'yeti_smasher', 'gargoyle_hunter', 'serpent_striker', 'astral_titan'
   ];
 
+  // 50 COMPLETELY UNIQUE MONSTERS (1 unique monster per biome nest — ZERO duplicates!)
+  // World 1 (m_1..m_25): scales smoothly up to 500T (5e14) display speed!
+  // World 2 (m_26..m_50): requires 500T to enter, scales smoothly up to 10Sx (1e22) display speed!
   const MONSTER_ROSTER = [
-    // MEADOW VALLEY (Lv.1-16, slow beginner monsters)
-    ['m_1',  'Chicken',      'meadow', 'ogre_brute',      1,  7.2,  14, 14, 9.5,  'chase',      '#4ade80', '#166534', '#fde047', 1.15],
-    ['m_2',  'Snapping Turtle',    'meadow', 'crab_crusher',    4,  8.0,  15, 15, 10.0, 'chase',      '#84cc16', '#365314', '#fb923c', 1.1],
-    ['m_3',  'Velociraptor',    'meadow', 'raptor_stalker',  8,  8.8,  16, 16, 10.5, 'chase',      '#22c55e', '#14532d', '#fef08a', 1.08],
-    ['m_4',  'Timber Wolf',    'meadow', 'drake_hound',     12, 9.6,  17, 17, 11.0, 'accelerate', '#10b981', '#064e3b', '#facc15', 1.18],
-    ['m_5',  'King Cobra',       'meadow', 'serpent_striker', 16, 10.5, 18, 17, 11.5, 'accelerate', '#65a30d', '#3f6212', '#fda4af', 1.2],
+    // === WORLD 1 (Biomes 1–25, max 500T) ===
+    ['m_1',  'Chicken',           'forest',          'ogre_brute',      1,  7.2,  14, 14, 9.5,  'chase',      '#f8fafc', '#dc2626', '#facc15', 1.12],
+    ['m_2',  'Swan',              'lake',            'crab_crusher',    3,  8.0,  15, 15, 10.0, 'chase',      '#f8fafc', '#0ea5e9', '#f97316', 1.15],
+    ['m_3',  'Scorpion',          'desert',          'crab_crusher',    5,  8.8,  16, 16, 10.5, 'chase',      '#b45309', '#78350f', '#ef4444', 1.18],
+    ['m_4',  'Tiger',             'jungle',          'raptor_stalker',  7,  9.6,  17, 17, 11.0, 'accelerate', '#f97316', '#1e293b', '#f8fafc', 1.20],
+    ['m_5',  'Yeti',              'snow',            'yeti_smasher',    9,  10.4, 18, 17, 11.5, 'accelerate', '#e0f2fe', '#0284c7', '#38bdf8', 1.25],
+    ['m_6',  'Cerberus',          'volcano',         'drake_hound',     11, 11.2, 18, 18, 11.8, 'intercept',  '#1e1b4b', '#dc2626', '#f97316', 1.26],
+    ['m_7',  'Megalodon',         'abyss_ocean',     'crab_crusher',    13, 12.0, 19, 18, 12.0, 'chase',      '#0284c7', '#0f172a', '#e0f2fe', 1.28],
+    ['m_8',  'T-Rex',             'prehistoric',     'raptor_stalker',  15, 12.8, 20, 19, 12.2, 'intercept',  '#15803d', '#a3e635', '#fef9c3', 1.32],
+    ['m_9',  'Tempest Bull',      'stormlands',      'ogre_brute',      17, 13.5, 20, 20, 12.5, 'accelerate', '#4f46e5', '#1e1b4b', '#fde047', 1.30],
+    ['m_10', 'Golden Dragon',     'cosmic',          'gargoyle_hunter', 19, 14.2, 21, 20, 12.8, 'intercept',  '#f59e0b', '#78350f', '#fef08a', 1.34],
+    ['m_11', 'Oni Tiger',         'cherry_blossom',  'raptor_stalker',  21, 14.9, 21, 20, 13.0, 'intercept',  '#f472b6', '#831843', '#fde047', 1.30],
+    ['m_12', 'Anubis Jackal',     'titan_temple',    'drake_hound',     23, 15.6, 22, 21, 13.2, 'intercept',  '#1e293b', '#b45309', '#facc15', 1.32],
+    ['m_13', 'Phoenix',           'angels_demons',   'gargoyle_hunter', 25, 16.3, 22, 21, 13.4, 'intercept',  '#ef4444', '#9a3412', '#fde047', 1.35],
+    ['m_14', 'Timber Wolf',       'enchanted_forest','drake_hound',     27, 17.0, 22, 21, 13.6, 'accelerate', '#10b981', '#064e3b', '#a7f3d0', 1.28],
+    ['m_15', 'Snapping Turtle',   'alien_planet',    'crab_crusher',    29, 17.6, 23, 22, 13.8, 'chase',      '#14b8a6', '#134e4a', '#5eead4', 1.28],
+    ['m_16', 'Giant Crab',        'coral_cove',      'crab_crusher',    31, 18.2, 23, 22, 14.0, 'accelerate', '#f43f5e', '#881337', '#fda4af', 1.30],
+    ['m_17', 'Velociraptor',      'bamboo_vale',     'raptor_stalker',  33, 18.8, 24, 22, 14.2, 'intercept',  '#65a30d', '#365314', '#bef264', 1.26],
+    ['m_18', 'King Cobra',        'amber_canyon',    'serpent_striker', 35, 19.4, 24, 23, 14.4, 'intercept',  '#d97706', '#78350f', '#fde047', 1.30],
+    ['m_19', 'Polar Bear',        'frost_peaks',     'yeti_smasher',    37, 20.0, 25, 23, 14.6, 'accelerate', '#f8fafc', '#0284c7', '#7dd3fc', 1.34],
+    ['m_20', 'Lava Crocodile',    'magma_core',      'crab_crusher',    39, 20.6, 25, 24, 14.8, 'intercept',  '#dc2626', '#1c1917', '#fb923c', 1.34],
+    ['m_21', 'Beluga Whale',      'sunken_ruins',    'crab_crusher',    41, 21.2, 25, 24, 15.0, 'chase',      '#e0f2fe', '#0e7490', '#67e8f9', 1.36],
+    ['m_22', 'Spinosaurus',       'dino_valley',     'raptor_stalker',  43, 21.8, 26, 24, 15.2, 'intercept',  '#3f6212', '#14532d', '#a3e635', 1.38],
+    ['m_23', 'Thunder Wolf',      'thunder_ridge',   'drake_hound',     45, 22.4, 26, 25, 15.4, 'intercept',  '#3b82f6', '#1e1b4b', '#fde047', 1.34],
+    ['m_24', 'Sabertooth',        'starlight_bay',   'raptor_stalker',  47, 23.0, 27, 25, 15.6, 'intercept',  '#8b5cf6', '#312e81', '#e0f2fe', 1.36],
+    ['m_25', 'Gorilla King',      'sakura_shrine',   'yeti_smasher',    49, 23.6, 27, 26, 15.8, 'intercept',  '#1e293b', '#831843', '#facc15', 1.44],
 
-    // CORAL COAST (Lv.17-33, faster coastal guardians)
-    ['m_6',  'Swan',    'coral',  'crab_crusher',    18, 11.5, 19, 18, 12.0, 'chase',      '#22d3ee', '#0e7490', '#fb7185', 1.25],
-    ['m_7',  'Crocodile',     'coral',  'serpent_striker', 21, 12.4, 20, 19, 12.2, 'accelerate', '#06b6d4', '#164e63', '#f8fafc', 1.22],
-    ['m_8',  'Scorpion',       'coral',  'raptor_stalker',  25, 13.2, 21, 19, 12.5, 'intercept',  '#0ea5e9', '#0c4a6e', '#fde047', 1.24],
-    ['m_9',  'Giant Crab',     'coral',  'ogre_brute',      29, 14.0, 21, 21, 13.2, 'accelerate', '#fb7185', '#9f1239', '#67e8f9', 1.32],
-    ['m_10', 'Tiger',        'coral',  'drake_hound',     33, 14.8, 22, 20, 13.0, 'intercept',  '#38bdf8', '#1e3a8a', '#f472b6', 1.3],
-
-    // EMBER PEAKS (Lv.34-50, aggressive volcanic hunters)
-    ['m_11', 'Yeti',     'ember',  'ogre_brute',      35, 15.8, 22, 22, 13.8, 'accelerate', '#f97316', '#7c2d12', '#fef08a', 1.4],
-    ['m_12', 'Dire Wolf',       'ember',  'drake_hound',     39, 16.8, 23, 22, 14.0, 'intercept',  '#ef4444', '#7f1d1d', '#fde047', 1.36],
-    ['m_13', 'Raptor Alpha',   'ember',  'raptor_stalker',  42, 17.6, 24, 21, 14.2, 'intercept',  '#44403c', '#dc2626', '#fbbf24', 1.35],
-    ['m_14', 'Cerberus',      'ember',  'gargoyle_hunter', 46, 18.5, 25, 23, 14.8, 'intercept',  '#57534e', '#9a3412', '#facc15', 1.44],
-    ['m_15', 'Sea Serpent',    'ember',  'serpent_striker', 50, 19.5, 25, 24, 15.0, 'intercept',  '#dc2626', '#450a0a', '#fb923c', 1.5],
-
-    // FROST CITADEL (Lv.51-67, giant cold-blooded interceptors)
-    ['m_16', 'Beluga Whale',      'frost',  'yeti_smasher',    52, 20.5, 25, 25, 15.5, 'accelerate', '#e0f2fe', '#0284c7', '#38bdf8', 1.52],
-    ['m_17', 'Sabertooth',         'frost',  'drake_hound',     55, 21.4, 26, 24, 15.4, 'intercept',  '#7dd3fc', '#075985', '#f0f9ff', 1.46],
-    ['m_18', 'Arctic Crab',       'frost',  'crab_crusher',    59, 22.2, 26, 26, 16.0, 'accelerate', '#bae6fd', '#1e3a8a', '#67e8f9', 1.48],
-    ['m_19', 'Spinosaurus',  'frost',  'raptor_stalker',  63, 23.0, 27, 24, 15.8, 'intercept',  '#38bdf8', '#0f172a', '#e0f2fe', 1.44],
-    ['m_20', 'T-Rex',    'frost',  'gargoyle_hunter', 67, 23.8, 27, 26, 16.2, 'intercept',  '#a5f3fc', '#1e40af', '#ffffff', 1.56],
-
-    // SKY SANCTUM (Lv.68-84, elite winged & armored titans)
-    ['m_21', 'Tempest Bull',    'sky',    'gargoyle_hunter', 69, 24.8, 28, 26, 16.5, 'intercept',  '#c084fc', '#4c1d95', '#fde68a', 1.58],
-    ['m_22', 'Polar Bear',        'sky',    'yeti_smasher',    72, 25.6, 28, 27, 16.8, 'intercept',  '#818cf8', '#312e81', '#38bdf8', 1.62],
-    ['m_23', 'Golden Dragon',    'sky',    'serpent_striker', 76, 26.5, 29, 26, 17.0, 'intercept',  '#a855f7', '#1e1b4b', '#f472b6', 1.6],
-    ['m_24', 'Anubis Jackal',     'sky',    'drake_hound',     80, 27.4, 29, 27, 17.2, 'intercept',  '#fbbf24', '#78350f', '#fef9c3', 1.6],
-    ['m_25', 'Oni Tiger',    'sky',    'astral_titan',    84, 28.4, 30, 28, 17.5, 'intercept',  '#e879f9', '#3b0764', '#fef08a', 1.72],
-
-    // ASTRAL RIFT (Lv.85-100+, supreme cosmic apex guardians)
-    ['m_26', 'Megalodon',       'astral', 'crab_crusher',    86, 29.4, 30, 28, 17.6, 'intercept',  '#14b8a6', '#0f172a', '#f43f5e', 1.66],
-    ['m_27', 'Phoenix',    'astral', 'raptor_stalker',  89, 30.4, 30, 27, 17.8, 'intercept',  '#1e1b4b', '#2dd4bf', '#ec4899', 1.62],
-    ['m_28', 'Silverback Yeti',       'astral', 'yeti_smasher',    92, 31.5, 31, 29, 18.0, 'intercept',  '#4f46e5', '#0f172a', '#99f6e4', 1.7],
-    ['m_29', 'Gorilla King', 'astral', 'gargoyle_hunter', 95, 32.6, 31, 29, 18.2, 'intercept',  '#0ea5e9', '#1e1b4b', '#fde047', 1.74],
-    ['m_30', 'Hydra',     'astral', 'serpent_striker', 97, 33.8, 31, 28, 18.4, 'intercept',  '#2dd4bf', '#881337', '#fef08a', 1.76],
-    ['m_31', 'Emperor Dragon',     'astral', 'astral_titan',    99, 35.0, 32, 30, 18.8, 'intercept',  '#0f172a', '#2dd4bf', '#fde047', 1.85],
-    ['m_32', 'Celestial Lion',   'astral', 'astral_titan',   100, 36.2, 32, 31, 19.0, 'intercept',  '#134e4a', '#f472b6', '#fef08a', 1.92],
+    // === WORLD 2 (Biomes 26–50, requires 500T, max 10Sx) ===
+    ['m_26', 'Desert Scorpion',   'golden_ruins',    'crab_crusher',    52, 24.4, 28, 26, 16.0, 'intercept',  '#ca8a04', '#713f12', '#fef08a', 1.36],
+    ['m_27', 'Solar Phoenix',     'heaven_gate',     'gargoyle_hunter', 54, 25.0, 28, 26, 16.2, 'intercept',  '#f59e0b', '#fef3c7', '#fde047', 1.40],
+    ['m_28', 'Inferno Bull',      'inferno_pit',     'ogre_brute',      56, 25.6, 28, 27, 16.4, 'intercept',  '#991b1b', '#1c1917', '#fb923c', 1.42],
+    ['m_29', 'Jade Dragon',       'mystic_grove',    'gargoyle_hunter', 58, 26.2, 29, 27, 16.6, 'intercept',  '#059669', '#064e3b', '#6ee7b7', 1.42],
+    ['m_30', 'Nebula Wolf',       'nebula_rift',     'drake_hound',     60, 26.8, 29, 27, 16.8, 'intercept',  '#9333ea', '#1e1b4b', '#e879f9', 1.38],
+    ['m_31', 'Arctic Crab',       'crystal_caves',   'crab_crusher',    62, 27.4, 29, 28, 17.0, 'intercept',  '#0891b2', '#0f172a', '#a5f3fc', 1.38],
+    ['m_32', 'Emerald Raptor',    'emerald_spire',   'raptor_stalker',  64, 28.0, 30, 28, 17.1, 'intercept',  '#047857', '#064e3b', '#34d399', 1.40],
+    ['m_33', 'Crimson Cerberus',  'crimson_waste',   'drake_hound',     66, 28.6, 30, 28, 17.2, 'intercept',  '#881337', '#18181b', '#fb7185', 1.42],
+    ['m_34', 'Silverback Yeti',   'aurora_ice',      'yeti_smasher',    68, 29.2, 30, 28, 17.3, 'intercept',  '#0d9488', '#f8fafc', '#99f6e4', 1.44],
+    ['m_35', 'Obsidian Hydra',    'obsidian_gate',   'serpent_striker', 70, 29.8, 30, 29, 17.4, 'intercept',  '#334155', '#09090b', '#f97316', 1.46],
+    ['m_36', 'Plasma Tiger',      'plasma_zone',     'raptor_stalker',  72, 30.4, 31, 29, 17.5, 'intercept',  '#7e22ce', '#0f172a', '#f0abfc', 1.42],
+    ['m_37', 'Sunfire Lion',      'sunfire_oasis',   'ogre_brute',      74, 31.0, 31, 29, 17.6, 'intercept',  '#d97706', '#7c2d12', '#fef08a', 1.46],
+    ['m_38', 'Glacial Whale',     'glacial_arch',    'crab_crusher',    76, 31.6, 31, 29, 17.7, 'intercept',  '#0369a1', '#e0f2fe', '#bae6fd', 1.48],
+    ['m_39', 'Neon Cobra',        'neon_grid',       'serpent_striker', 78, 32.2, 31, 30, 17.8, 'intercept',  '#06b6d4', '#0f172a', '#67e8f9', 1.42],
+    ['m_40', 'Prism Swan',        'prism_garden',    'crab_crusher',    80, 32.8, 32, 30, 17.9, 'intercept',  '#ec4899', '#fdf2f8', '#f9a8d4', 1.42],
+    ['m_41', 'Shadow Jackal',     'shadow_realm',    'drake_hound',     82, 33.4, 32, 30, 18.0, 'intercept',  '#312e81', '#0f172a', '#818cf8', 1.44],
+    ['m_42', 'Flare T-Rex',       'solar_flare',     'raptor_stalker',  84, 34.0, 32, 30, 18.2, 'intercept',  '#ea580c', '#450a0a', '#fde047', 1.50],
+    ['m_43', 'Abyss Megalodon',   'void_edge',       'crab_crusher',    86, 34.6, 32, 31, 18.3, 'intercept',  '#1e1b4b', '#09090b', '#c084fc', 1.52],
+    ['m_44', 'Lunar Polar Bear',  'lunar_crown',     'yeti_smasher',    88, 35.2, 33, 31, 18.4, 'intercept',  '#64748b', '#e2e8f0', '#f8fafc', 1.50],
+    ['m_45', 'Comet Spinosaurus', 'comet_trail',     'raptor_stalker',  90, 35.8, 33, 31, 18.5, 'intercept',  '#2563eb', '#1e3a8a', '#93c5fd', 1.52],
+    ['m_46', 'Astral Hydra',      'astral_hall',     'serpent_striker', 92, 36.4, 33, 31, 18.6, 'intercept',  '#581c87', '#1e1b4b', '#e879f9', 1.54],
+    ['m_47', 'Galaxy Dragon',     'galaxy_core',     'gargoyle_hunter', 94, 37.0, 34, 32, 18.8, 'intercept',  '#1d4ed8', '#0f172a', '#38bdf8', 1.56],
+    ['m_48', 'Omega Gorilla',     'omega_vault',     'yeti_smasher',    96, 37.6, 34, 32, 19.0, 'intercept',  '#0f766e', '#09090b', '#2dd4bf', 1.58],
+    ['m_49', 'Emperor Dragon',    'divine_sanctum',  'gargoyle_hunter', 98, 38.2, 35, 33, 19.2, 'intercept',  '#a16207', '#451a03', '#fef08a', 1.62],
+    ['m_50', 'Celestial Lion',    'eternal_apex',    'ogre_brute',     100, 39.0, 36, 34, 19.5, 'intercept',  '#9f1239', '#18181b', '#fde047', 1.68],
   ];
 
   const MONSTERS = MONSTER_ROSTER.map(function (r, idx) {
-    // Smooth high-speed progression across ALL 32 monsters: 71 -> 1.76Qa!
-    var frac = MONSTER_ROSTER.length > 1 ? idx / (MONSTER_ROSTER.length - 1) : 1;
-    var targetLv = Math.round(2 + Math.pow(frac, 1.35) * 765);
+    var world = idx < 25 ? 1 : 2;
+    // Exact display speed targets requested:
+    // World 1 (idx 0..24): 75 -> 500T (5e14)
+    // World 2 (idx 25..49): 650T (6.5e14) -> 10Sx (1e22)
+    var dispSpd;
+    if (world === 1) {
+      var t1 = idx / 24;
+      dispSpd = Math.round(75 * Math.pow(5e14 / 75, t1));
+      if (idx === 24) dispSpd = 5e14; // Exact 500T cap for World 1!
+    } else {
+      var t2 = (idx - 25) / 24;
+      dispSpd = Math.round(6.5e14 * Math.pow(1e22 / 6.5e14, t2));
+      if (idx === 49) dispSpd = 1e22; // Exact 10Sx cap for World 2!
+    }
+    // Physical movement speed stays cleanly playable inside [20..265] u/s
+    var frac = idx / 49;
+    var targetLv = Math.round(2 + Math.pow(frac, 1.32) * 765);
     var balancedSpd = Number(((getSpeedForLevel(targetLv) * (WORLD.carrySpeedMult || 0.82)) / 1.02).toFixed(2));
     return {
-      id: r[0], name: r[1], zoneId: r[2], family: r[3], level: r[4],
-      speed: balancedSpd, detectRange: r[6] + 10, knockback: r[7] + 38, launchY: Number((r[8] + 15.5).toFixed(1)),
+      id: r[0], name: r[1], zoneId: r[2], world: world, family: r[3], level: r[4],
+      speed: balancedSpd, displaySpeed: dispSpd,
+      detectRange: r[6] + 10, knockback: r[7] + 38, launchY: Number((r[8] + 15.5).toFixed(1)),
       intelligence: r[9], primary: r[10], secondary: r[11], accent: r[12], scale: r[13],
     };
   });
@@ -767,6 +805,7 @@
 
   function getMinSpeedForMonster(monsterDef) {
     if (!monsterDef) return 15;
+    if (monsterDef.displaySpeed && monsterDef.displaySpeed > 0) return monsterDef.displaySpeed;
     // Exact 1:1 match with player's REAL carry speed!
     // Finds the lowest speedLevel where (playerSpeed * carrySpeedMult) > monster.speed
     // so if your displayed speed > sign number, you genuinely outrun the monster while carrying an egg!
@@ -787,54 +826,54 @@
   const WILD_NESTS = [
     { id: 'nest_1', zoneId: 'forest', monsterId: 'm_1', eggId: 'egg_lv_1', x: -66, z: 56 },
     { id: 'nest_2', zoneId: 'lake', monsterId: 'm_2', eggId: 'egg_lv_3', x:  50, z: -206 },
-    { id: 'nest_3', zoneId: 'desert', monsterId: 'm_2', eggId: 'egg_lv_5', x:  22, z: -505 },
-    { id: 'nest_4', zoneId: 'jungle', monsterId: 'm_3', eggId: 'egg_lv_7', x:  47, z: -822 },
-    { id: 'nest_5', zoneId: 'snow', monsterId: 'm_4', eggId: 'egg_lv_9', x:  22, z: -1081 },
-    { id: 'nest_6', zoneId: 'volcano', monsterId: 'm_4', eggId: 'egg_lv_11', x:  81, z: -1400 },
-    { id: 'nest_7', zoneId: 'abyss_ocean', monsterId: 'm_5', eggId: 'egg_lv_13', x:  70, z: -1684 },
-    { id: 'nest_8', zoneId: 'prehistoric', monsterId: 'm_5', eggId: 'egg_lv_15', x:  54, z: -1993 },
-    { id: 'nest_9', zoneId: 'stormlands', monsterId: 'm_6', eggId: 'egg_lv_17', x:  75, z: -2266 },
-    { id: 'nest_10', zoneId: 'cosmic', monsterId: 'm_7', eggId: 'egg_lv_19', x:  42, z: -2639 },
-    { id: 'nest_11', zoneId: 'cherry_blossom', monsterId: 'm_7', eggId: 'egg_lv_21', x:  25, z: -2849 },
-    { id: 'nest_12', zoneId: 'titan_temple', monsterId: 'm_8', eggId: 'egg_lv_23', x: -49, z: -3186 },
-    { id: 'nest_13', zoneId: 'angels_demons', monsterId: 'm_9', eggId: 'egg_lv_25', x:  73, z: -3446 },
-    { id: 'nest_14', zoneId: 'enchanted_forest', monsterId: 'm_9', eggId: 'egg_lv_27', x: -64, z: -3803 },
-    { id: 'nest_15', zoneId: 'alien_planet', monsterId: 'm_10', eggId: 'egg_lv_29', x:  55, z: -4119 },
-    { id: 'nest_16', zoneId: 'coral_cove', monsterId: 'm_10', eggId: 'egg_lv_31', x: -55, z: -4347 },
-    { id: 'nest_17', zoneId: 'bamboo_vale', monsterId: 'm_11', eggId: 'egg_lv_33', x: -73, z: -4703 },
-    { id: 'nest_18', zoneId: 'amber_canyon', monsterId: 'm_12', eggId: 'egg_lv_35', x:  75, z: -4946 },
-    { id: 'nest_19', zoneId: 'frost_peaks', monsterId: 'm_12', eggId: 'egg_lv_37', x: -51, z: -5192 },
-    { id: 'nest_20', zoneId: 'magma_core', monsterId: 'm_13', eggId: 'egg_lv_39', x:  38, z: -5542 },
-    { id: 'nest_21', zoneId: 'sunken_ruins', monsterId: 'm_14', eggId: 'egg_lv_41', x: -66, z: -5795 },
-    { id: 'nest_22', zoneId: 'dino_valley', monsterId: 'm_14', eggId: 'egg_lv_43', x: -18, z: -6143 },
-    { id: 'nest_23', zoneId: 'thunder_ridge', monsterId: 'm_15', eggId: 'egg_lv_45', x:  59, z: -6399 },
-    { id: 'nest_24', zoneId: 'starlight_bay', monsterId: 'm_16', eggId: 'egg_lv_47', x: -46, z: -6724 },
-    { id: 'nest_25', zoneId: 'sakura_shrine', monsterId: 'm_16', eggId: 'egg_lv_49', x:  22, z: -7028 },
-    { id: 'nest_26', zoneId: 'golden_ruins', monsterId: 'm_17', eggId: 'egg_lv_52', x:  14, z: -7349 },
-    { id: 'nest_27', zoneId: 'heaven_gate', monsterId: 'm_17', eggId: 'egg_lv_54', x: -22, z: -7564 },
-    { id: 'nest_28', zoneId: 'inferno_pit', monsterId: 'm_18', eggId: 'egg_lv_56', x: -75, z: -7906 },
-    { id: 'nest_29', zoneId: 'mystic_grove', monsterId: 'm_19', eggId: 'egg_lv_58', x: -74, z: -8207 },
-    { id: 'nest_30', zoneId: 'nebula_rift', monsterId: 'm_19', eggId: 'egg_lv_60', x: -35, z: -8494 },
-    { id: 'nest_31', zoneId: 'crystal_caves', monsterId: 'm_20', eggId: 'egg_lv_62', x:  22, z: -8730 },
-    { id: 'nest_32', zoneId: 'emerald_spire', monsterId: 'm_21', eggId: 'egg_lv_64', x: -77, z: -9066 },
-    { id: 'nest_33', zoneId: 'crimson_waste', monsterId: 'm_21', eggId: 'egg_lv_66', x: -24, z: -9356 },
-    { id: 'nest_34', zoneId: 'aurora_ice', monsterId: 'm_22', eggId: 'egg_lv_68', x:  41, z: -9661 },
-    { id: 'nest_35', zoneId: 'obsidian_gate', monsterId: 'm_23', eggId: 'egg_lv_70', x: -78, z: -9943 },
-    { id: 'nest_36', zoneId: 'plasma_zone', monsterId: 'm_23', eggId: 'egg_lv_72', x:  82, z: -10279 },
-    { id: 'nest_37', zoneId: 'sunfire_oasis', monsterId: 'm_24', eggId: 'egg_lv_74', x: -75, z: -10589 },
-    { id: 'nest_38', zoneId: 'glacial_arch', monsterId: 'm_24', eggId: 'egg_lv_76', x: -32, z: -10859 },
-    { id: 'nest_39', zoneId: 'neon_grid', monsterId: 'm_25', eggId: 'egg_lv_78', x:  65, z: -11132 },
-    { id: 'nest_40', zoneId: 'prism_garden', monsterId: 'm_26', eggId: 'egg_lv_80', x: -62, z: -11444 },
-    { id: 'nest_41', zoneId: 'shadow_realm', monsterId: 'm_26', eggId: 'egg_lv_82', x:  22, z: -11712 },
-    { id: 'nest_42', zoneId: 'solar_flare', monsterId: 'm_27', eggId: 'egg_lv_84', x: -35, z: -12019 },
-    { id: 'nest_43', zoneId: 'void_edge', monsterId: 'm_28', eggId: 'egg_lv_86', x:  22, z: -12266 },
-    { id: 'nest_44', zoneId: 'lunar_crown', monsterId: 'm_28', eggId: 'egg_lv_88', x: -22, z: -12658 },
-    { id: 'nest_45', zoneId: 'comet_trail', monsterId: 'm_29', eggId: 'egg_lv_90', x:  38, z: -12847 },
-    { id: 'nest_46', zoneId: 'astral_hall', monsterId: 'm_29', eggId: 'egg_lv_92', x:  23, z: -13221 },
-    { id: 'nest_47', zoneId: 'galaxy_core', monsterId: 'm_30', eggId: 'egg_lv_94', x: -22, z: -13518 },
-    { id: 'nest_48', zoneId: 'omega_vault', monsterId: 'm_31', eggId: 'egg_lv_96', x: -47, z: -13838 },
-    { id: 'nest_49', zoneId: 'divine_sanctum', monsterId: 'm_31', eggId: 'egg_lv_98', x:  17, z: -14088 },
-    { id: 'nest_50', zoneId: 'eternal_apex', monsterId: 'm_32', eggId: 'egg_lv_100', x: -74, z: -14346 },
+    { id: 'nest_3', zoneId: 'desert', monsterId: 'm_3', eggId: 'egg_lv_5', x:  22, z: -505 },
+    { id: 'nest_4', zoneId: 'jungle', monsterId: 'm_4', eggId: 'egg_lv_7', x:  47, z: -822 },
+    { id: 'nest_5', zoneId: 'snow', monsterId: 'm_5', eggId: 'egg_lv_9', x:  22, z: -1081 },
+    { id: 'nest_6', zoneId: 'volcano', monsterId: 'm_6', eggId: 'egg_lv_11', x:  81, z: -1400 },
+    { id: 'nest_7', zoneId: 'abyss_ocean', monsterId: 'm_7', eggId: 'egg_lv_13', x:  70, z: -1684 },
+    { id: 'nest_8', zoneId: 'prehistoric', monsterId: 'm_8', eggId: 'egg_lv_15', x:  54, z: -1993 },
+    { id: 'nest_9', zoneId: 'stormlands', monsterId: 'm_9', eggId: 'egg_lv_17', x:  75, z: -2266 },
+    { id: 'nest_10', zoneId: 'cosmic', monsterId: 'm_10', eggId: 'egg_lv_19', x:  42, z: -2639 },
+    { id: 'nest_11', zoneId: 'cherry_blossom', monsterId: 'm_11', eggId: 'egg_lv_21', x:  25, z: -2849 },
+    { id: 'nest_12', zoneId: 'titan_temple', monsterId: 'm_12', eggId: 'egg_lv_23', x: -49, z: -3186 },
+    { id: 'nest_13', zoneId: 'angels_demons', monsterId: 'm_13', eggId: 'egg_lv_25', x:  73, z: -3446 },
+    { id: 'nest_14', zoneId: 'enchanted_forest', monsterId: 'm_14', eggId: 'egg_lv_27', x: -64, z: -3803 },
+    { id: 'nest_15', zoneId: 'alien_planet', monsterId: 'm_15', eggId: 'egg_lv_29', x:  55, z: -4119 },
+    { id: 'nest_16', zoneId: 'coral_cove', monsterId: 'm_16', eggId: 'egg_lv_31', x: -55, z: -4347 },
+    { id: 'nest_17', zoneId: 'bamboo_vale', monsterId: 'm_17', eggId: 'egg_lv_33', x: -73, z: -4703 },
+    { id: 'nest_18', zoneId: 'amber_canyon', monsterId: 'm_18', eggId: 'egg_lv_35', x:  75, z: -4946 },
+    { id: 'nest_19', zoneId: 'frost_peaks', monsterId: 'm_19', eggId: 'egg_lv_37', x: -51, z: -5192 },
+    { id: 'nest_20', zoneId: 'magma_core', monsterId: 'm_20', eggId: 'egg_lv_39', x:  38, z: -5542 },
+    { id: 'nest_21', zoneId: 'sunken_ruins', monsterId: 'm_21', eggId: 'egg_lv_41', x: -66, z: -5795 },
+    { id: 'nest_22', zoneId: 'dino_valley', monsterId: 'm_22', eggId: 'egg_lv_43', x: -18, z: -6143 },
+    { id: 'nest_23', zoneId: 'thunder_ridge', monsterId: 'm_23', eggId: 'egg_lv_45', x:  59, z: -6399 },
+    { id: 'nest_24', zoneId: 'starlight_bay', monsterId: 'm_24', eggId: 'egg_lv_47', x: -46, z: -6724 },
+    { id: 'nest_25', zoneId: 'sakura_shrine', monsterId: 'm_25', eggId: 'egg_lv_49', x:  22, z: -7028 },
+    { id: 'nest_26', zoneId: 'golden_ruins', monsterId: 'm_26', eggId: 'egg_lv_52', x:  14, z: -7349 },
+    { id: 'nest_27', zoneId: 'heaven_gate', monsterId: 'm_27', eggId: 'egg_lv_54', x: -22, z: -7564 },
+    { id: 'nest_28', zoneId: 'inferno_pit', monsterId: 'm_28', eggId: 'egg_lv_56', x: -75, z: -7906 },
+    { id: 'nest_29', zoneId: 'mystic_grove', monsterId: 'm_29', eggId: 'egg_lv_58', x: -74, z: -8207 },
+    { id: 'nest_30', zoneId: 'nebula_rift', monsterId: 'm_30', eggId: 'egg_lv_60', x: -35, z: -8494 },
+    { id: 'nest_31', zoneId: 'crystal_caves', monsterId: 'm_31', eggId: 'egg_lv_62', x:  22, z: -8730 },
+    { id: 'nest_32', zoneId: 'emerald_spire', monsterId: 'm_32', eggId: 'egg_lv_64', x: -77, z: -9066 },
+    { id: 'nest_33', zoneId: 'crimson_waste', monsterId: 'm_33', eggId: 'egg_lv_66', x: -24, z: -9356 },
+    { id: 'nest_34', zoneId: 'aurora_ice', monsterId: 'm_34', eggId: 'egg_lv_68', x:  41, z: -9661 },
+    { id: 'nest_35', zoneId: 'obsidian_gate', monsterId: 'm_35', eggId: 'egg_lv_70', x: -78, z: -9943 },
+    { id: 'nest_36', zoneId: 'plasma_zone', monsterId: 'm_36', eggId: 'egg_lv_72', x:  82, z: -10279 },
+    { id: 'nest_37', zoneId: 'sunfire_oasis', monsterId: 'm_37', eggId: 'egg_lv_74', x: -75, z: -10589 },
+    { id: 'nest_38', zoneId: 'glacial_arch', monsterId: 'm_38', eggId: 'egg_lv_76', x: -32, z: -10859 },
+    { id: 'nest_39', zoneId: 'neon_grid', monsterId: 'm_39', eggId: 'egg_lv_78', x:  65, z: -11132 },
+    { id: 'nest_40', zoneId: 'prism_garden', monsterId: 'm_40', eggId: 'egg_lv_80', x: -62, z: -11444 },
+    { id: 'nest_41', zoneId: 'shadow_realm', monsterId: 'm_41', eggId: 'egg_lv_82', x:  22, z: -11712 },
+    { id: 'nest_42', zoneId: 'solar_flare', monsterId: 'm_42', eggId: 'egg_lv_84', x: -35, z: -12019 },
+    { id: 'nest_43', zoneId: 'void_edge', monsterId: 'm_43', eggId: 'egg_lv_86', x:  22, z: -12266 },
+    { id: 'nest_44', zoneId: 'lunar_crown', monsterId: 'm_44', eggId: 'egg_lv_88', x: -22, z: -12658 },
+    { id: 'nest_45', zoneId: 'comet_trail', monsterId: 'm_45', eggId: 'egg_lv_90', x:  38, z: -12847 },
+    { id: 'nest_46', zoneId: 'astral_hall', monsterId: 'm_46', eggId: 'egg_lv_92', x:  23, z: -13221 },
+    { id: 'nest_47', zoneId: 'galaxy_core', monsterId: 'm_47', eggId: 'egg_lv_94', x: -22, z: -13518 },
+    { id: 'nest_48', zoneId: 'omega_vault', monsterId: 'm_48', eggId: 'egg_lv_96', x: -47, z: -13838 },
+    { id: 'nest_49', zoneId: 'divine_sanctum', monsterId: 'm_49', eggId: 'egg_lv_98', x:  17, z: -14088 },
+    { id: 'nest_50', zoneId: 'eternal_apex', monsterId: 'm_50', eggId: 'egg_lv_100', x: -74, z: -14346 },
   ];
 
   // === STEAL AN EGG FEATURES: SIZES, MUTATIONS & 3-PET FUSION ===
@@ -924,6 +963,8 @@
   return {
     RARITIES,
     ZONES,
+    WORLD_LEVELS,
+    WORLD2_BORDER_Z,
     FAMILIES,
     CREATURES,
     EGGS,
