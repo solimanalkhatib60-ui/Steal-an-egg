@@ -2873,31 +2873,8 @@
     }
     return null;
   }
-  function getWorldGroundY(x, z) {
-    var bi = getBridgeInfoAt(z);
-    if (!bi || Math.abs(x) > 13.0) return 0;
-    // Flat solid deck at y=1.18 (|dz| <= 17), smooth ramps from 17..23 down to y=0
-    if (bi.dz <= 17.0) return 1.18;
-    var t = Math.max(0, Math.min(1, (23.0 - bi.dz) / 6.0));
-    return 1.18 * t;
-  }
-  function resolveBridgeRailings(pos, vel) {
-    var bi = getBridgeInfoAt(pos.z);
-    if (!bi || bi.dz > 17.0) return;
-    if ((pos.y || 0) >= 2.55) return; // jumped cleanly over railing
-    var railX = 12.2;
-    var halfThick = 0.95; // rail half width + player radius
-    var ax = Math.abs(pos.x);
-    if (ax > railX - halfThick && ax < railX + halfThick) {
-      var sign = pos.x >= 0 ? 1 : -1;
-      if (ax < railX) {
-        pos.x = sign * (railX - halfThick);
-      } else {
-        pos.x = sign * (railX + halfThick);
-      }
-      if (vel) vel.vx = 0;
-    }
-  }
+  function getWorldGroundY(_x, _z) { return 0; }
+  function resolveBridgeRailings(_pos, _vel) { /* clean open Steal-An-Egg corridor (no bridges) */ }
 
   function getPhysicalSpeedFromLive() {
     var lv = (state.profile && state.profile.speedLevel) || 1;
